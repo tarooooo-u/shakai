@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { formatLat, formatLng, judgeMap, mapError, type LatLng, type MapTask } from "@/lib/mapTask";
-import { Loupe, MapLayers, getProjection, mapBoxStyle, usePinPlacement, type Projection } from "./mapBase";
+import { Loupe, MapLayers, getProjection, mapBoxStyle, useMapReady, usePinPlacement, type Projection } from "./mapBase";
 
 const VERDICT_COLOR = { ok: "var(--ok)", close: "var(--unsure)", ng: "var(--ng)" };
 
@@ -11,17 +11,26 @@ const VERDICT_COLOR = { ok: "var(--ok)", close: "var(--unsure)", ng: "var(--ng)"
  * ピンには、経線の問題なら縦線、緯線なら横線、交点なら十字の補助線が付く。
  * decided になったら正解の線・点と、正解にする範囲を表示する。
  */
-export default function MapTap({
-  task,
-  pin,
-  onPin,
-  decided,
-}: {
+type Props = {
   task: MapTask;
   pin: LatLng | null;
   onPin: (p: LatLng) => void;
   decided: boolean;
-}) {
+};
+
+export default function MapTap(props: Props) {
+  // 世界の地図はデータを読みこんでから出す
+  if (!useMapReady(props.task.extent))
+    return <p className="mx-auto grid h-64 place-items-center rounded-2xl border border-line text-sm text-muted">地図を読みこみ中…</p>;
+  return <MapTapReady {...props} />;
+}
+
+function MapTapReady({
+  task,
+  pin,
+  onPin,
+  decided,
+}: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const P = getProjection(task.extent);
   const { W, H, x, y } = P;

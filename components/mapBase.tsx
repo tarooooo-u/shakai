@@ -1,26 +1,50 @@
 "use client";
 
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import japan from "@/content/maps/japan.json";
-import europe from "@/content/maps/europe.json";
 import { MAP_EXTENTS, MAP_WIDTH, planar, type LatLng, type MapExtent } from "@/lib/mapTask";
 
 // 白地図の描画（地図問題・地図セットで共通）と、タブレット・スマホ用の拡大鏡
 
 /**
  * 地図データ。main＝色をつけて描く陸、others＝灰色で描く陸、borders＝陸の上だけに描く境の線。
- * 日本の地図は日本だけ色をつけて県境を描く。ヨーロッパの地図はどの国も色をつけ、国のふちの線が国境になる
+ * 日本の地図は日本だけ色をつけて県境を描く。世界の地図はどの国も色をつけ、国のふちの線が国境になる
  */
-const MAP_DATA: Record<string, { main: number[][][]; others: number[][][]; lakes: number[][][]; borders: number[][][] }> = {
+type MapData = { main: number[][][]; others: number[][][]; lakes: number[][][]; borders: number[][][] };
+const MAP_DATA: Record<string, MapData> = {
   japan: { main: japan.japan, others: japan.others, lakes: japan.lakes, borders: japan.borders },
-  europe: { main: europe.land, others: [], lakes: europe.lakes, borders: [] },
 };
+// 世界の地図は大きい（約500KB）ので、世界の地図問題を出すときに読みこむ
+const LOADERS: Record<string, () => Promise<MapData>> = {
+  world: () =>
+    import("@/content/maps/world.json").then(({ default: w }) => ({ main: w.land, others: [], lakes: w.lakes, borders: [] })),
+};
+const mapName = (extent: string) => MAP_EXTENTS[extent]?.map ?? "japan";
+
+/** 地図の範囲（extents.json の名前）のデータが使えるようになったら true。まだなら読みこみを始める */
+export function useMapReady(extent: string) {
+  const name = mapName(extent);
+  const ready = name in MAP_DATA;
+  const [, rerender] = useState(0);
+  useEffect(() => {
+    if (ready) return;
+    let alive = true;
+    LOADERS[name]().then((d) => {
+      MAP_DATA[name] = d;
+      if (alive) rerender((n) => n + 1);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [name, ready]);
+  return ready;
+}
 
 /** 白地図の描画に使う、地図の範囲ごとの座標変換とパス */
 function projection(E: MapExtent) {
   const { k, scale, x, y } = planar(E);
-  const D = MAP_DATA[E.map ?? "japan"];
+  const D = MAP_DATA[E.map ?? "japan"]; // 世界の地図は useMapReady で読みこんでから使う
   const overlaps = (r: number[][]) =>
     r.some(([lng]) => lng >= E.west - 1) &&
     r.some(([lng]) => lng <= E.east + 1) &&

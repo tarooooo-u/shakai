@@ -1,7 +1,7 @@
-// 世界編の地図問題（ヨーロッパ・アフリカの白地図）用の海岸線・国境・湖のデータを作る。
-//   npm run map:europe
+// 世界編の地図問題（ヨーロッパ・アジア・アメリカなどの白地図）用の海岸線・国境・湖のデータを作る。
+//   npm run map:world
 // Natural Earth（パブリックドメイン）の 1:10m データを使う（日本の地図と同じ「日本の立場」版）。
-// ヨーロッパとアフリカのまわりを切り出して、点を間引いて content/maps/europe.json に保存する。
+// 南極をのぞく世界全体を、点を間引いて content/maps/world.json に保存する。
 // 国ごとの多角形をそのまま描くので、国のふちの線が国境になる。
 // あわせて、首都の座標を content/maps/capitals.generated.txt に書き出す（問題を作るときの確認用。アプリでは使わない）。
 // 出典：Natural Earth https://www.naturalearthdata.com/
@@ -12,15 +12,18 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const BASE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/";
-const OUT = join(ROOT, "content", "maps", "europe.json");
+const OUT = join(ROOT, "content", "maps", "world.json");
 const CAPITALS = join(ROOT, "content", "maps", "capitals.generated.txt");
 
-// 切り出す範囲（経度・緯度）。地図に出す範囲（content/maps/extents.json の ヨーロッパ など）より少し広くとる
-const BOX = { west: -32, east: 62, south: -38, north: 75 };
-// 点の間引き（度）。0.05度 ≒ 5km（ヨーロッパ全体の地図で1画素 ≒ 0.09度、西ヨーロッパで ≒ 0.04度）
-const TOLERANCE = 0.05;
-// これより小さい島・湖は描かない（度×度。0.05 ≒ 500km²）
-const MIN_AREA = 0.05;
+// 切り出す範囲（経度・緯度）。南極大陸は入れない
+const BOX = { west: -180, east: 180, south: -60, north: 84 };
+// 点の間引き（度）。0.05度 ≒ 5km（ヨーロッパ・アジアの地図で1画素 ≒ 0.09〜0.16度、西ヨーロッパ・東アジアで ≒ 0.04〜0.07度）
+const TOLERANCE = 0.07;
+// これより小さい島・湖は描かない（度×度。0.02 ≒ 200km²。シンガポール・沖縄島・マルタ島は残す）。
+// 北極に近いところ（カナダの北の島々など）は小さい島がとても多いので、もっと大きいものだけ
+const MIN_AREA = 0.02;
+const MIN_AREA_ARCTIC = 0.5;
+const ARCTIC = 58;
 
 async function load(name) {
   const cache = join(tmpdir(), `${name}.geojson`);
@@ -98,7 +101,7 @@ const round = (v) => Math.round(v * 100) / 100;
 const polygons = (g) => (g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : []);
 function ring(outer) {
   const r = clip(outer);
-  if (r.length < 3 || area(r) < MIN_AREA) return null;
+  if (r.length < 3 || area(r) < (Math.min(...r.map((p) => Math.abs(p[1]))) > ARCTIC ? MIN_AREA_ARCTIC : MIN_AREA)) return null;
   const s = simplify([...r, r[0]]).slice(0, -1).map((p) => [round(p[0]), round(p[1])]);
   return s.length < 3 ? null : s;
 }

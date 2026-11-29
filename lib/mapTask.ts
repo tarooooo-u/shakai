@@ -13,7 +13,7 @@ export type MapTask = { extent: string } & (
   | { kind: "point"; lat: number; lng: number; tolKm: number }
 );
 
-/** map は描く地図データ（japan＝日本 / europe＝ヨーロッパ・アフリカ。書かなければ japan） */
+/** map は描く地図データ（japan＝日本 / world＝世界。書かなければ japan） */
 export type MapExtent = { west: number; east: number; south: number; north: number; map?: string };
 
 export type LatLng = { lat: number; lng: number };

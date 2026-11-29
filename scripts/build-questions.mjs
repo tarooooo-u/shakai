@@ -55,9 +55,9 @@ const CLIMATE = new Map();
 }
 
 // 地図問題（白地図をタップする問題）。判定は lib/mapTask.ts と同じ
-// 地図の範囲ごとの陸地（extents.json の map。書かなければ japan）。日本の地図は日本だけ、ヨーロッパの地図はどの国も
+// 地図の範囲ごとの陸地（extents.json の map。書かなければ japan）。日本の地図は日本だけ、世界の地図はどの国も
 const readMap = (name) => JSON.parse(readFileSync(join(ROOT, "content", "maps", `${name}.json`), "utf8"));
-const MAP_LAND = { japan: readMap("japan").japan, europe: readMap("europe").land };
+const MAP_LAND = { japan: readMap("japan").japan, world: readMap("world").land };
 // 地図の範囲（全国・近畿 など）。tol / tolKm は許すはばを書かなかったときの値
 const EXTENTS = JSON.parse(readFileSync(join(ROOT, "content", "maps", "extents.json"), "utf8"));
 // 勘で当たる確率の上限。地図の陸地をでたらめにタップしたとき、正解になる割合
