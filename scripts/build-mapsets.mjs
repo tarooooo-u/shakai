@@ -10,14 +10,17 @@ const MAPS = join(ROOT, "content", "maps");
 const OUT = join(ROOT, "data", "mapsets.generated.json");
 const EXTENTS = JSON.parse(readFileSync(join(MAPS, "extents.json"), "utf8"));
 
-const KINDS = ["山地・山脈", "火山", "山", "岬", "河川", "平野", "台地", "干拓地", "盆地", "湖", "半島", "島", "港"];
-// 1点で描く種類（火山・山は▲、岬は●、港は■）
-const POINT_KINDS = ["火山", "山", "岬", "港"];
+// 緯線・経線・都市は世界の地図用（名前が「北緯50度」「北緯50度・東経4度」のように、緯度・経度を答える）
+const KINDS = ["山地・山脈", "火山", "山", "岬", "河川", "平野", "台地", "干拓地", "盆地", "湖", "半島", "島", "港", "緯線", "経線", "都市"];
+// 1点で描く種類（火山・山は▲、岬・都市は●、港は■）
+// 世界の地図で使う種類（座標が日本の外でよい）
+const WORLD_KINDS = ["緯線", "経線", "都市"];
+const POINT_KINDS = ["火山", "山", "岬", "港", "都市"];
 // 点で囲んだ面として描く種類
 const AREA_KINDS = ["平野", "台地", "干拓地", "盆地", "湖", "半島", "島"];
 // 種類のまとまり（アプリの「しぼる」）。lib/mapSets.ts の KIND_GROUPS と同じにする。
 // 地図は全国＋7地方で、種類でしぼって出すので、見分けやすさ・勘で当たる確率は同じまとまりの中だけで調べる
-const KIND_GROUPS = { 山地・山脈: "山・火山", 火山: "山・火山", 山: "山・火山", 河川: "川・湖", 湖: "川・湖", 平野: "平野・盆地", 台地: "平野・盆地", 干拓地: "平野・盆地", 盆地: "平野・盆地", 半島: "半島・島・岬", 島: "半島・島・岬", 岬: "半島・島・岬", 港: "港" };
+const KIND_GROUPS = { 山地・山脈: "山・火山", 火山: "山・火山", 山: "山・火山", 河川: "川・湖", 湖: "川・湖", 平野: "平野・盆地", 台地: "平野・盆地", 干拓地: "平野・盆地", 盆地: "平野・盆地", 半島: "半島・島・岬", 島: "半島・島・岬", 岬: "半島・島・岬", 港: "港", 緯線: "緯線・経線", 経線: "緯線・経線", 都市: "都市" };
 // 印の形：点（▲●■）・線・面。場所をタップでは、同じまとまりで同じ形の地名どうしだけをくらべる（lib/mapSets.ts の shapeOf）
 const shapeOf = (p) => (p.area ? "area" : p.coords.length === 1 ? "point" : "line");
 // 点どうしは、まとまりがちがっても、これより近いと印がかさなる
@@ -39,7 +42,9 @@ const LOCATE_LINE_FACTOR = 0.7;
 const LOCATE_AREA_FACTOR = 0.5;
 // 場所をタップで、陸地をでたらめにタップして正解になる割合の上限（長い山脈はどうしても高くなる）
 const MAX_GUESS = 0.16;
-const JAPAN_MAP = JSON.parse(readFileSync(join(MAPS, "japan.json"), "utf8"));
+// 地図の陸地（extents.json の map。書かなければ japan）
+const readMap = (name) => JSON.parse(readFileSync(join(MAPS, `${name}.json`), "utf8"));
+const MAP_LAND = { japan: readMap("japan").japan, world: readMap("world").land };
 
 const errors = [];
 const warnings = [];
@@ -68,9 +73,9 @@ for (const { line, r } of read("places.csv")) {
   else if (byName.has(r.名前)) err(`名前「${r.名前}」が重複`);
   if (!KINDS.includes(r.種類)) err(`種類は ${KINDS.join(" / ")} のどれか`);
   if (!r.解説) err("解説が空です");
-  // 座標：「北緯,東経」。線（山脈・川）は「;」で区切って2点以上、面（平野など）はまわりを3点以上。
+  // 座標：「北緯,東経」（南緯・西経はマイナス）。線（山脈・川）は「;」で区切って2点以上、面（平野など）はまわりを3点以上。
   // 面がいくつかに分かれているとき（対馬・隠岐など）は、輪郭ごとに「/」で区切る
-  const parsed = r.座標.split("/").map((t) => t.split(";").map((s) => s.trim().match(/^(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)$/)));
+  const parsed = r.座標.split("/").map((t) => t.split(";").map((s) => s.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/)));
   if (parsed.flat().some((m) => !m)) {
     err("座標は「北緯,東経」、線は「北緯,東経;北緯,東経;…」、分かれた面は「…/…」");
     continue;
@@ -94,7 +99,8 @@ for (const { line, r } of read("places.csv")) {
   if (place.area && rings.some((ring) => ring.length < 3)) err("面は、まわりの点を3つ以上（「;」区切り）");
   if (POINT_KINDS.includes(r.種類) && coords.length !== 1) err(`${r.種類}は1点（「北緯,東経」）`);
   if (!place.area && !POINT_KINDS.includes(r.種類) && coords.length < 2) err("山脈・川は線なので、2点以上（「;」区切り）");
-  if (place.coords.some(({ lat, lng }) => lat < 20 || lat > 46 || lng < 122 || lng > 154)) err("座標が日本の外です（北緯,東経 の順）");
+  if (!WORLD_KINDS.includes(r.種類) && place.coords.some(({ lat, lng }) => lat < 20 || lat > 46 || lng < 122 || lng > 154)) err("座標が日本の外です（北緯,東経 の順）");
+  if (["緯線", "経線"].includes(r.種類) && coords.length !== 2) err(`${r.種類}は2点（緯線は「北緯,-180;北緯,180」、経線は「-70,東経;85,東経」）`);
   places.push(place);
   byName.set(place.name, place);
 }
@@ -143,7 +149,7 @@ const gap = (a, b) => Math.min(...a.edges.flatMap(samples).map((p) => distTo(p, 
 const LAND = new Map();
 function landPoints(E) {
   if (LAND.has(E)) return LAND.get(E);
-  const boxes = JAPAN_MAP.japan.map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]);
+  const boxes = MAP_LAND[E.map ?? "japan"].map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]);
   const step = Math.min(E.east - E.west, E.north - E.south) / 150;
   const points = [];
   for (let lat = E.south; lat <= E.north; lat += step)
@@ -180,6 +186,13 @@ for (const { line, r } of read("sets.csv")) {
   const proj = projector(E);
   for (const p of members) {
     used.add(p.id);
+    // 緯線・経線は世界をぐるっと1本の線にしてあるので、その緯度・経度が地図の中にあればよい
+    if (p.kind === "緯線" || p.kind === "経線") {
+      const v = p.kind === "緯線" ? p.coords[0].lat : p.coords[0].lng;
+      const [lo, hi] = p.kind === "緯線" ? [E.south, E.north] : [E.west, E.east];
+      if (v <= lo || v >= hi) err(`「${p.name}」が地図（${r.地図}）の範囲を通りません`);
+      continue;
+    }
     // 川は上流が地図の外に出てもよい（3点以上が中にあれば OK）。点・線（山脈）・面は全部中に
     const out = p.coords.filter(({ lat, lng }) => lat < E.south || lat > E.north || lng < E.west || lng > E.east).length;
     if (p.kind === "河川" ? p.coords.length - out < Math.min(3, p.coords.length) : out > 0) err(`「${p.name}」が地図（${r.地図}）の範囲からはみ出しています`);

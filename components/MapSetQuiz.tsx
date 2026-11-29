@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useMapReady } from "./mapBase";
 import { MAP_SETS, PLACE_BY_ID } from "@/data";
 import { filterSet, groupLabel, judgeLocate, locateTolerance, recordKey, type MapRun, type Place } from "@/lib/mapSets";
 import type { LatLng } from "@/lib/mapTask";
@@ -18,7 +19,14 @@ const GRADES: Grade[] = ["ok", "unsure", "ng"];
  *   name … 光っている印の名前を答える（カードは自己採点、4択は自動で採点）
  *   locate … 印のない地図で、場所をタップしてピンを立てる（自動で採点）
  */
-export default function MapSetQuiz({ run, onFinish }: { run: MapRun; onFinish: (results: Record<string, Grade>) => void }) {
+export default function MapSetQuiz(props: { run: MapRun; onFinish: (results: Record<string, Grade>) => void }) {
+  // 世界の地図はデータを読みこんでから出す
+  if (!useMapReady(MAP_SETS.find((s) => s.id === props.run.setId)!.extent))
+    return <p className="grid h-64 place-items-center text-sm text-muted">地図を読みこみ中…</p>;
+  return <MapSetQuizReady {...props} />;
+}
+
+function MapSetQuizReady({ run, onFinish }: { run: MapRun; onFinish: (results: Record<string, Grade>) => void }) {
   const set = filterSet(MAP_SETS.find((s) => s.id === run.setId)!, run.group, PLACE_BY_ID);
   const label = groupLabel(run.group);
   const { targets, mode } = run;
@@ -115,7 +123,19 @@ export default function MapSetQuiz({ run, onFinish }: { run: MapRun; onFinish: (
             </p>
           ) : (
             <p className="min-w-0 flex-1 text-lg leading-snug font-semibold sm:text-xl">
-              光っている<span className="text-accent">{target.kind}</span>の名前は？
+              {target.kind === "都市" ? (
+                <>
+                  光っている<span className="text-accent">都市</span>の緯度・経度は？
+                </>
+              ) : target.kind === "緯線" || target.kind === "経線" ? (
+                <>
+                  光っている<span className="text-accent">{target.kind}</span>は何度？
+                </>
+              ) : (
+                <>
+                  光っている<span className="text-accent">{target.kind}</span>の名前は？
+                </>
+              )}
             </p>
           )}
           <span className="shrink-0 text-sm font-semibold tabular-nums text-muted">

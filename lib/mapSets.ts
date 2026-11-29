@@ -9,7 +9,7 @@ export type Place = {
   id: string;
   name: string;
   reading?: string;
-  /** 山地・山脈 / 火山 / 山 / 岬 / 河川 / 平野 / 台地 / 干拓地 / 盆地 / 湖 / 半島 / 島 / 港 */
+  /** 山地・山脈 / 火山 / 山 / 岬 / 河川 / 平野 / 台地 / 干拓地 / 盆地 / 湖 / 半島 / 島 / 港 / 緯線 / 経線 / 都市（世界の地図。名前が緯度・経度） */
   kind: string;
   /** 1点なら▲（岬は●、港は■）、2点以上なら線。area なら点で囲んだ面（平野・台地・干拓地・盆地・湖・半島・島） */
   coords: LatLng[];
@@ -41,6 +41,8 @@ export const KIND_GROUPS = [
   { id: "plain", label: "平野・盆地", kinds: ["平野", "台地", "干拓地", "盆地"] },
   { id: "coast", label: "半島・島・岬", kinds: ["半島", "島", "岬"] },
   { id: "port", label: "港", kinds: ["港"] },
+  { id: "latlng", label: "緯線・経線", kinds: ["緯線", "経線"] },
+  { id: "city", label: "都市の緯度・経度", kinds: ["都市"] },
 ] as const;
 /** "all"・まとまりの id・種類の名前（全国の地図は種類ごとに出す） */
 export type KindGroup = (typeof KIND_GROUPS)[number]["id"] | "all" | (string & {});

@@ -304,8 +304,8 @@ function MarkShape({ P, mark, sw }: { P: Projection; mark: Mark; sw: number }) {
     return (
       <g opacity={opacity}>
         {glow && <circle cx={cx} cy={cy} r={18 * sw} fill={color} fillOpacity={0.2} className={tone === "target" ? "animate-pulse" : ""} />}
-        {place.kind === "岬" ? (
-          // 岬は●（火山の▲と区別する）
+        {place.kind === "岬" || place.kind === "都市" ? (
+          // 岬・都市は●（火山の▲と区別する）
           <circle cx={cx} cy={cy} r={6.5 * sw} fill={color} stroke="var(--surface)" strokeWidth={1.5 * sw} />
         ) : place.kind === "港" ? (
           // 港は■
@@ -354,8 +354,8 @@ function MarkShape({ P, mark, sw }: { P: Projection; mark: Mark; sw: number }) {
       </g>
     );
   }
-  // 川は細く、山脈は太く
-  const width = place.kind === "河川" ? 4.5 : 7;
+  // 川・緯線・経線は細く、山脈は太く
+  const width = place.kind === "河川" || place.kind === "緯線" || place.kind === "経線" ? 4.5 : 7;
   return (
     <g opacity={opacity}>
       {glow && (
@@ -385,12 +385,32 @@ export function areaPath(P: Projection, place: Place) {
 /** 印のとなりに名前を出す（答えたあと） */
 function MarkLabel({ P, mark, sw }: { P: Projection; mark: Mark; sw: number }) {
   const p = pts(P, mark.place);
+  // 緯線・経線は世界をぐるっと通る線なので、地図の左はし（緯線）・下のはし（経線）に出す
+  if (mark.place.kind === "緯線" || mark.place.kind === "経線") {
+    const parallel = mark.place.kind === "緯線";
+    return (
+      <text
+        x={parallel ? 10 * sw : p[0][0] + 8 * sw}
+        y={parallel ? p[0][1] - 10 * sw : P.H - 14 * sw}
+        fontSize={18 * sw}
+        fontWeight={700}
+        fill={COLOR[mark.tone]}
+        stroke="var(--surface)"
+        strokeWidth={4 * sw}
+        paintOrder="stroke"
+        strokeLinejoin="round"
+      >
+        {mark.place.name}
+      </text>
+    );
+  }
   // 面はまん中、線はまん中あたりの点の右、点はその場所の右に出す。右はしに近ければ左に出す
   const area = mark.place.area;
   const [x, y] = area
     ? [p.reduce((a, q) => a + q[0], 0) / p.length, p.reduce((a, q) => a + q[1], 0) / p.length]
     : p[Math.floor((p.length - 1) / 2)];
-  const right = x < P.W - 130 * sw;
+  // 右に出して地図からはみ出すなら左に出す（文字のはば ≒ 字数 × 文字の大きさ。「北緯60度・東経24度」のように長い名前もある）
+  const right = x + (14 + mark.place.name.length * 18) * sw < P.W;
   return (
     <text
       x={area ? x : x + (right ? 14 : -14) * sw}
