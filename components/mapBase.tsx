@@ -3,13 +3,24 @@
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import japan from "@/content/maps/japan.json";
+import europe from "@/content/maps/europe.json";
 import { MAP_EXTENTS, MAP_WIDTH, planar, type LatLng, type MapExtent } from "@/lib/mapTask";
 
 // 白地図の描画（地図問題・地図セットで共通）と、タブレット・スマホ用の拡大鏡
 
+/**
+ * 地図データ。main＝色をつけて描く陸、others＝灰色で描く陸、borders＝陸の上だけに描く境の線。
+ * 日本の地図は日本だけ色をつけて県境を描く。ヨーロッパの地図はどの国も色をつけ、国のふちの線が国境になる
+ */
+const MAP_DATA: Record<string, { main: number[][][]; others: number[][][]; lakes: number[][][]; borders: number[][][] }> = {
+  japan: { main: japan.japan, others: japan.others, lakes: japan.lakes, borders: japan.borders },
+  europe: { main: europe.land, others: [], lakes: europe.lakes, borders: [] },
+};
+
 /** 白地図の描画に使う、地図の範囲ごとの座標変換とパス */
 function projection(E: MapExtent) {
   const { k, scale, x, y } = planar(E);
+  const D = MAP_DATA[E.map ?? "japan"];
   const overlaps = (r: number[][]) =>
     r.some(([lng]) => lng >= E.west - 1) &&
     r.some(([lng]) => lng <= E.east + 1) &&
@@ -28,10 +39,10 @@ function projection(E: MapExtent) {
     x,
     y,
     invert: (px: number, py: number) => ({ lng: E.west + px / (k * scale), lat: E.north - py / scale }),
-    japanPath: toPath(japan.japan),
-    othersPath: toPath(japan.others),
-    lakesPath: toPath(japan.lakes),
-    bordersPath: toPath(japan.borders, false),
+    japanPath: toPath(D.main),
+    othersPath: toPath(D.others),
+    lakesPath: toPath(D.lakes),
+    bordersPath: toPath(D.borders, false),
   };
 }
 export type Projection = ReturnType<typeof projection>;

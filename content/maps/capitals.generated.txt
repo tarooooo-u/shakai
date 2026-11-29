@@ -1,0 +1,132 @@
+国	首都	緯度（北が+）	経度（東が+）
+Albania	Tirana	41.33	19.82
+Algeria	Algiers	36.77	3.05
+Andorra	Andorra	42.51	1.53
+Angola	Luanda	-8.84	13.23
+Armenia	Yerevan	40.18	44.51
+Austria	Vienna	48.20	16.36
+Azerbaijan	Baku	40.40	49.86
+Bahrain	Manama	26.24	50.58
+Belarus	Minsk	53.90	27.56
+Belgium	Brussels	50.84	4.33
+Benin	Cotonou	6.36	2.40
+Benin	Porto-Novo	6.48	2.62
+Bosnia and Herzegovina	Sarajevo	43.85	18.38
+Botswana	Gaborone	-24.65	25.91
+Bulgaria	Sofia	42.69	23.31
+Burkina Faso	Ouagadougou	12.37	-1.53
+Burundi	Bujumbura	-3.38	29.36
+Cameroon	Yaoundé	3.87	11.51
+Cape Verde	Praia	14.92	-23.52
+Central African Republic	Bangui	4.37	18.56
+Chad	N'Djamena	12.12	15.05
+Comoros	Moroni	-11.70	43.24
+Congo (Brazzaville)	Brazzaville	-4.26	15.28
+Congo (Kinshasa)	Kinshasa	-4.33	15.31
+Croatia	Zagreb	45.80	16.00
+Cyprus	Nicosia	35.17	33.37
+Czechia	Prague	50.09	14.42
+Denmark	København	55.68	12.56
+Djibouti	Djibouti	11.60	43.15
+Egypt	Cairo	30.05	31.25
+Equatorial Guinea	Malabo	3.75	8.78
+Eritrea	Asmara	15.33	38.93
+Estonia	Tallinn	59.43	24.73
+Ethiopia	Addis Ababa	9.04	38.70
+Finland	Helsinki	60.16	24.93
+France	Paris	48.86	2.35
+Gabon	Libreville	0.39	9.46
+Georgia	Tbilisi	41.73	44.79
+Germany	Berlin	52.52	13.40
+Ghana	Accra	5.55	-0.22
+Greece	Athens	37.99	23.73
+Guinea	Conakry	9.53	-13.68
+Guinea Bissau	Bissau	11.87	-15.60
+Hungary	Budapest	47.50	19.08
+Iceland	Reykjavík	64.14	-21.94
+Iran	Tehran	35.67	51.42
+Iraq	Baghdad	33.34	44.39
+Ireland	Dublin	53.35	-6.26
+Israel	Jerusalem	31.78	35.21
+Israel	Tel Aviv	32.08	34.77
+Italy	Rome	41.90	12.48
+Ivory Coast	Abidjan	5.32	-4.02
+Ivory Coast	Yamoussoukro	6.82	-5.28
+Jordan	Amman	31.95	35.93
+Kenya	Nairobi	-1.28	36.81
+Kosovo	Pristina	42.67	21.17
+Kuwait	Kuwait City	29.37	47.98
+Latvia	Riga	56.95	24.10
+Lebanon	Beirut	33.87	35.51
+Lesotho	Maseru	-29.32	27.48
+Liberia	Monrovia	6.31	-10.80
+Libya	Tripoli	32.89	13.18
+Liechtenstein	Vaduz	47.13	9.52
+Lithuania	Vilnius	54.68	25.32
+Luxembourg	Luxembourg	49.61	6.13
+Madagascar	Antananarivo	-18.91	47.51
+Malawi	Lilongwe	-13.98	33.78
+Mali	Bamako	12.65	-8.00
+Malta	Valletta	35.90	14.51
+Mauritania	Nouakchott	18.09	-15.98
+Mauritius	Port Louis	-20.17	57.50
+Moldova	Chișinău	47.01	28.86
+Monaco	Monaco	43.74	7.41
+Montenegro	Podgorica	42.47	19.27
+Morocco	Laayoune	27.15	-13.20
+Morocco	Rabat	34.03	-6.84
+Mozambique	Maputo	-25.95	32.59
+Namibia	Windhoek	-22.57	17.08
+Netherlands	Amsterdam	52.35	4.91
+Netherlands	The Hague	52.08	4.27
+Niger	Niamey	13.52	2.11
+Nigeria	Abuja	9.05	7.49
+Nigeria	Lagos	6.45	3.39
+North Macedonia	Skopje	42.00	21.43
+Norway	Oslo	59.92	10.75
+Oman	Muscat	23.59	58.38
+Poland	Warsaw	52.23	21.01
+Portugal	Lisbon	38.72	-9.15
+Qatar	Doha	25.29	51.53
+Romania	Bucharest	44.44	26.10
+Russia	Moscow	55.75	37.61
+Rwanda	Kigali	-1.95	30.06
+San Marino	San Marino	43.94	12.44
+Sao Tome and Principe	São Tomé	0.34	6.73
+Saudi Arabia	Riyadh	24.63	46.72
+Senegal	Dakar	14.72	-17.48
+Serbia	Belgrade	44.82	20.47
+Seychelles	Victoria	-4.62	55.45
+Sierra Leone	Freetown	8.47	-13.24
+Slovakia	Bratislava	48.15	17.12
+Slovenia	Ljubljana	46.06	14.51
+Somalia	Mogadishu	2.07	45.36
+Somaliland	Hargeisa	9.56	44.07
+South Africa	Bloemfontein	-29.12	26.23
+South Africa	Cape Town	-33.92	18.43
+South Africa	Johannesburg	-26.17	28.03
+South Africa	Pretoria	-25.70	28.23
+South Sudan	Juba	4.83	31.58
+Spain	Madrid	40.40	-3.69
+Sudan	Khartoum	15.59	32.53
+Sweden	Stockholm	59.32	18.07
+Switzerland	Bern	46.92	7.47
+Syria	Damascus	33.50	36.30
+Tanzania	Dar es Salaam	-6.80	39.27
+Tanzania	Dodoma	-6.18	35.75
+The Gambia	Banjul	13.45	-16.59
+Togo	Lomé	6.13	1.22
+Tunisia	Tunis	36.80	10.18
+Turkey	Ankara	39.93	32.86
+Turkmenistan	Ashgabat	37.95	58.38
+Uganda	Kampala	0.32	32.58
+Ukraine	Kyiv	50.44	30.51
+United Arab Emirates	Abu Dhabi	24.47	54.37
+United Kingdom	London	51.50	-0.12
+Vatican	Vatican City	41.90	12.45
+Western Sahara	Bir Lehlou	26.12	-9.65
+Yemen	Sanaa	15.36	44.20
+Zambia	Lusaka	-15.41	28.28
+Zimbabwe	Harare	-17.82	31.04
+eSwatini	Lobamba	-26.47	31.20
+eSwatini	Mbabane	-26.32	31.13

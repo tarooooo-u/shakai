@@ -17,6 +17,7 @@
     "images": "node scripts/fetch-images.mjs",
     "rika:images": "node scripts/rika/fetch-images.mjs",
     "map": "node scripts/update-map.mjs",
+    "map:europe": "node scripts/update-map-europe.mjs",
     "agri": "node scripts/update-agri.mjs",
     "industry": "node scripts/update-industry.mjs"
   },

@@ -29,6 +29,7 @@ export type Page =
 export const THEMES = [
   { tag: "漢字", label: "漢字まちがえやすい", mark: "漢" },
   { tag: "白地図", label: "白地図", mark: "白" },
+  { tag: "世界の緯度経度", label: "世界の緯度・経度", mark: "緯" },
   { tag: "雨温図", label: "雨温図", mark: "雨" },
   { tag: "人物", label: "人物", mark: "人" },
   { tag: "写真", label: "写真・絵で答える", mark: "写" },

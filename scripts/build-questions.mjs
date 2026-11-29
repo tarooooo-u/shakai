@@ -55,7 +55,9 @@ const CLIMATE = new Map();
 }
 
 // 地図問題（白地図をタップする問題）。判定は lib/mapTask.ts と同じ
-const JAPAN_MAP = JSON.parse(readFileSync(join(ROOT, "content", "maps", "japan.json"), "utf8"));
+// 地図の範囲ごとの陸地（extents.json の map。書かなければ japan）。日本の地図は日本だけ、ヨーロッパの地図はどの国も
+const readMap = (name) => JSON.parse(readFileSync(join(ROOT, "content", "maps", `${name}.json`), "utf8"));
+const MAP_LAND = { japan: readMap("japan").japan, europe: readMap("europe").land };
 // 地図の範囲（全国・近畿 など）。tol / tolKm は許すはばを書かなかったときの値
 const EXTENTS = JSON.parse(readFileSync(join(ROOT, "content", "maps", "extents.json"), "utf8"));
 // 勘で当たる確率の上限。地図の陸地をでたらめにタップしたとき、正解になる割合
@@ -86,7 +88,7 @@ function mapValue(task, lat, lng) {
 }
 const mapTol = (task) => (task.kind === "point" ? task.tolKm : task.tol);
 
-// 地図の範囲ごとに、日本の陸地の上に細かく点を置いておき、勘で当たる確率を数える
+// 地図の範囲ごとに、陸地の上に細かく点を置いておき、勘で当たる確率を数える
 const LAND = new Map();
 function landPoints(name) {
   if (LAND.has(name)) return LAND.get(name);
@@ -99,8 +101,8 @@ function landPoints(name) {
     }
     return c;
   };
-  const boxes = JAPAN_MAP.japan.map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]);
   const E = EXTENTS[name];
+  const boxes = MAP_LAND[E.map ?? "japan"].map((r) => [r, Math.min(...r.map((p) => p[0])), Math.max(...r.map((p) => p[0])), Math.min(...r.map((p) => p[1])), Math.max(...r.map((p) => p[1]))]);
   // 地図の短いほうの辺を300に分けた間かく
   const step = Math.min(E.east - E.west, E.north - E.south) / 300;
   const points = [];

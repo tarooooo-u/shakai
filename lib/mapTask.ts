@@ -13,7 +13,8 @@ export type MapTask = { extent: string } & (
   | { kind: "point"; lat: number; lng: number; tolKm: number }
 );
 
-export type MapExtent = { west: number; east: number; south: number; north: number };
+/** map は描く地図データ（japan＝日本 / europe＝ヨーロッパ・アフリカ。書かなければ japan） */
+export type MapExtent = { west: number; east: number; south: number; north: number; map?: string };
 
 export type LatLng = { lat: number; lng: number };
 
@@ -75,6 +76,12 @@ export function judgeMap(task: MapTask, p: LatLng): MapVerdict {
   return value <= tol ? "ok" : value <= tol * 2 ? "close" : "ng";
 }
 
-/** 「東経135.0度」のような表示 */
-export const formatLng = (lng: number) => `東経${lng.toFixed(1)}度`;
-export const formatLat = (lat: number) => `北緯${lat.toFixed(1)}度`;
+/** 「東経135.0度」「西経3.7度」のような表示（0度は「経度0.0度」） */
+export const formatLng = (lng: number) => {
+  const v = Math.abs(lng).toFixed(1);
+  return v === "0.0" ? "経度0.0度" : `${lng > 0 ? "東経" : "西経"}${v}度`;
+};
+export const formatLat = (lat: number) => {
+  const v = Math.abs(lat).toFixed(1);
+  return v === "0.0" ? "緯度0.0度（赤道）" : `${lat > 0 ? "北緯" : "南緯"}${v}度`;
+};

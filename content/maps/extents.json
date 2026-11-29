@@ -7,5 +7,8 @@
   "近畿": { "west": 134.1, "east": 136.9, "south": 33.3, "north": 35.9, "tol": 0.2, "tolKm": 20 },
   "中国・四国": { "west": 130.8, "east": 134.9, "south": 32.6, "north": 36.4, "tol": 0.2, "tolKm": 20 },
   "九州": { "west": 128.3, "east": 132.3, "south": 29.8, "north": 34.8, "tol": 0.2, "tolKm": 20 },
-  "南西諸島": { "west": 122.6, "east": 130.0, "south": 23.9, "north": 28.8, "tol": 0.3, "tolKm": 30 }
+  "南西諸島": { "west": 122.6, "east": 130.0, "south": 23.9, "north": 28.8, "tol": 0.3, "tolKm": 30 },
+  "ヨーロッパ": { "map": "europe", "west": -25, "east": 45, "south": 34, "north": 72, "tol": 1, "tolKm": 120 },
+  "西ヨーロッパ": { "map": "europe", "west": -11, "east": 20, "south": 36, "north": 60, "tol": 0.5, "tolKm": 60 },
+  "ヨーロッパ・アフリカ": { "map": "europe", "west": -20, "east": 55, "south": -36, "north": 62, "tol": 1.5, "tolKm": 200 }
 }
