@@ -21,7 +21,9 @@ const OUT = join(ROOT, "public", "api", "kokugo");
 
 // lib/kokugo/rules.ts の RULE_IDS と同じ
 const RULE_IDS = ["matome", "dankai", "zenbu", "zure", "tsuyosa", "jiku", "shin"];
-const SCHOOLS = { kaijo: "海城" };
+const SCHOOLS = { kaijo: "海城", shibumaku: "渋幕" };
+// 1年に1回しか試験がない学校は「2026年」とだけ出す（海城は「2026年 ①」）
+const ONE_ROUND = new Set(["shibumaku"]);
 const ROUND = ["", "①", "②"];
 const KANSUJI = ["", "一", "二", "三"];
 
@@ -138,7 +140,7 @@ for (const school of readdirSync(SRC)) {
       questions.sort((x, y) => x.q - y.q);
       parts.push({ no: dp.no, kind, lead: dp.lead.length >= 20 ? dp.lead : "", text: dp.text, questions });
     }
-    tests.push({ id, school, year: meta.year, round: meta.round, label: `${meta.year}年 ${ROUND[meta.round]}`, parts });
+    tests.push({ id, school, year: meta.year, round: meta.round, label: ONE_ROUND.has(school) ? `${meta.year}年` : `${meta.year}年 ${ROUND[meta.round]}`, parts });
   }
 }
 

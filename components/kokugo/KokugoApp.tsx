@@ -249,6 +249,8 @@ function KataStats({ index, progress }: { index: KokugoIndex; progress: KokugoPr
 
 function School({ school, progress, onStart }: { school: KokugoIndex["schools"][number]; progress: KokugoProgress; onStart: (ids: string[]) => void }) {
   const years = [...new Set(school.tests.map((t) => t.year))];
+  // 年に1回しか試験がない学校（渋幕）は「第1回」を出さない
+  const rounds = school.tests.some((t) => t.round > 1);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{school.name}</h1>
@@ -259,7 +261,7 @@ function School({ school, progress, onStart }: { school: KokugoIndex["schools"][
               .filter((t) => t.year === y)
               .map((t) => (
                 <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3">
-                  <span className="w-16 shrink-0 font-bold">第{t.round}回</span>
+                  {rounds && <span className="w-16 shrink-0 font-bold">第{t.round}回</span>}
                   {t.parts.map((p) => {
                     const c = countOf(p.ids, progress);
                     return (
