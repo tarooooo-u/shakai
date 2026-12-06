@@ -130,6 +130,9 @@ function Main({ profile }: { profile: Profile }) {
             <Link href="/kokugo/bungakushi" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-muted">
               文学史
             </Link>
+            <Link href="/kokugo/goi" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-muted">
+              語彙
+            </Link>
           </nav>
         )}
       </div>
