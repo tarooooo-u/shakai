@@ -4,7 +4,7 @@
 // 新しい年のデータが出たら、TABLE と YEAR を差し替えて再実行する
 // （表IDは `node scripts/estat.mjs search 製造業事業所調査` の「地域編 産業中分類別…（全事業所）」）。
 // 年を変えたら note・source の年も直す。
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { data } from "./estat.mjs";
@@ -86,5 +86,11 @@ const sheet = {
   source: `経済産業省「経済構造実態調査（製造業事業所調査）」${YEAR}年実績（2025年調査）`,
   sourceNote: `npm run industry（scripts/update-industry.mjs）で e-Stat から作成。表ID：${TABLE}。値は十億円（製造品出荷額等、全事業所）。秘匿（X）の業種はその他に入る：${rows.flatMap((r) => r._hidden).join(" ") || "なし"}。合計（兆円）：${rows.map((r) => `${r.label} ${(r._total / 1e6).toFixed(1)}`).join("、")}`,
 };
-writeFileSync(join(ROOT, "content", "sheets", "industry-belts.json"), JSON.stringify(sheet, null, 2) + "\n");
+// 帯グラフ問題の見分け方（quiz）は手で書いたものなので、前のファイルから引きつぐ。数字が大きく変わったら notes を見直す
+const FILE = join(ROOT, "content", "sheets", "industry-belts.json");
+if (existsSync(FILE)) {
+  const old = JSON.parse(readFileSync(FILE, "utf8").replace(/^﻿/, ""));
+  if (old.quiz) sheet.quiz = old.quiz;
+}
+writeFileSync(FILE, JSON.stringify(sheet, null, 2) + "\n");
 console.log("→ content/sheets/industry-belts.json");

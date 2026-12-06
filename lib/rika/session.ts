@@ -1,4 +1,4 @@
-import { isActive, type Progress } from "../progress";
+import { isActive, notRetired, type Progress } from "../progress";
 import type { RikaQuestion } from "./types";
 
 /** card = 答えを見て自己採点 / choice = 4択 */
@@ -41,6 +41,6 @@ export function buildRikaChoices(q: RikaQuestion): string[] | null {
  */
 export function pickRikaQuestions(list: RikaQuestion[], progress: Progress, count: RikaCount) {
   const active = list.filter((q) => isActive(progress[q.id]));
-  const picked = shuffle(active.length > 0 ? active : list);
+  const picked = shuffle(active.length > 0 ? active : list.filter((q) => notRetired(progress[q.id])));
   return (count > 0 ? picked.slice(0, count) : picked).map((q) => q.id);
 }

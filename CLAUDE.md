@@ -9,12 +9,14 @@
   - 社会のコードは今まで通り `components/`・`lib/`・`content/`・`scripts/` の直下。理科は各フォルダの `rika/`（`components/rika/`・`lib/rika/`・`content/rika/`・`data/rika/`・`scripts/rika/`）。理科から社会の部品・データを読まない
   - 理科の記録の名前には `rika-` をつける（`rika-progress:v1`）。社会の記録の名前（`progress:v2` など）は変えない
   - 理科は生物401問・地学254問・化学104問。写真問題（タグ「写真」）289問はサイドバーの「テーマ → 写真・絵で答える」に分野をまたいで集まる。データシート（赤シート式の表）27枚は `content/rika/sheets/`（`components/rika/RikaSheets.tsx`）。単元を押すとカードか4択で解く（`components/rika/RikaQuiz.tsx`。社会の Quiz とは別）。問題・写真の書式は `content/rika/README.md`（写真は `npm run rika:images`）
-- 国語（`/kokugo`）は入試の選択肢問題の「迷う2択」（正解とわなだけを出し、①どっち？②わなのおかしいところをタップ③決め手の型）。型（7つ）は `lib/kokugo/rules.ts`、コードは `components/kokugo/`・`lib/kokugo/`・`scripts/kokugo/`、記録は `kokugo-progress:v1`
+- 国語（`/kokugo`）は理科と同じく左のメニュー（`components/kokugo/KokugoSidebar.tsx`）で、ダッシュボード・迷う2択・一問一答（ことば知識・語彙・文学史）を1つの画面（`KokugoApp`）で切りかえる。`/kokugo/goi` などは同じ画面をその画面から開く。一問一答の4択は `components/kokugo/ChoiceQuiz.tsx`（✕ 終了・← 前へ・☆・もう出さない）。☆は `kokugo-favorites:v1`（「ドリル:問題id」）
+- 国語の「迷う2択」は入試の選択肢問題（正解とわなだけを出し、①どっち？②わなのおかしいところをタップ③決め手の型）。型（7つ）は `lib/kokugo/rules.ts`、コードは `components/kokugo/`・`lib/kokugo/`・`scripts/kokugo/`、記録は `kokugo-progress:v1`
   - **過去問の本文・選択肢は git に入れない**。下書き `private/kokugo/draft/<学校>-<年>-<回>.json`（`python -I scripts/kokugo/pdf-draft.py <PDF> <出力>`。文字の取れる PDF のみ）と、正解・わな・ダメな部分・型・解説 `private/kokugo/<学校>/<年>-<回>.json`（手で書く）から `npm run kokugo` が `public/api/kokugo/`（手元用・git 管理外）と `private/kokugo/upload.sql` を作る
   - 本番は `functions/api/kokugo/[file].ts` が D1 の `private_files` 表から返す（ログインした人だけ）。本番へ入れるのは `npm run kokugo:upload`（D1 へ書くので、保護者に確認してから）
   - 問題を足すときは、解答を見る前に解いてから正解と照らし、わな＝いちばん迷う不正解を選ぶ。「適当でないもの」「二つ選び」は入れない。解説は自作の短い文
   - 語彙（`/kokugo/goi`、渋幕対策とは別）：`content/kokugo/goi/list.csv`（保護者の語彙リスト Excel から `python -I scripts/kokugo/goi-import.py <xlsx>` で取りこむ。まだない語だけ足し、直した行は書きかえない）と `extra.csv`（物語のことば・まちがえやすい意味の追加分）。用例は語の入るところを ● にするか、文の中の形を 〔気をもん〕だ のように書く。記録は `kokugo-goi:v1`（「語id@imi／bun」）
   - 文学史（`/kokugo/bungakushi`）：`content/kokugo/bungaku/works.csv`・`authors.csv`。記録は `kokugo-bungaku:v1`
+    - 師弟関係の図（メニュー「見て覚える」、`components/kokugo/LineageView.tsx`）：`content/kokugo/bungaku/lineage.json`（人ごとに name・desc・rel・children。説明は自作）。赤い紙でかくしてタップでめくる。記録は `kokugo-lineage:v1`（「図id@かくし方」ごとの × の一覧）
   - ことば知識（`/kokugo/kotoba`）：同じ漢字・同じ意味（kanji）・表現技法（hyogen）・俳句と短歌（haiku）・慣用句とことわざの□（kanyo）の4択。`content/kokugo/kotoba/questions.csv`（id `c001`〜。答え＋誤答3つ＋解説、すべて自作）。記録は `kokugo-kotoba:v1`
     - 季語は昔のこよみの季節（七夕・朝顔は秋）。誤答に正解とも言えるもの（「〜のように白いはだ」に体言止め など）を入れない
 - 画面は静的書き出し → Cloudflare Pages。サイト全体を Cloudflare Access（Zero Trust）で守り、許可したメールの人だけが開ける
@@ -26,15 +28,18 @@
   - きょうだいで同じ端末を使うため、プロフィール（`lib/profiles.ts`）ごとに保存。開くたびに「だれがやる？」を選ぶ
   - 将来ログインを入れるときは「保護者アカウント（課金）の下に子どものプロフィール」の形にし、プロフィール id（UUID）の記録をそのまま取り込む
   - 〇が2回続いたら「卒業」してふだんの出題から外れる。14日・30日・60日後に「確認」で1回出し、△・×なら卒業取り消し
+  - 「もう出さない」（もう絶対に大丈夫）：記録の `retired: true`。どの出し方でも二度と出さない（`notRetired` で問題を選ぶところすべてから外す）。答えたあとのボタンで付け、「もう出さない問題」の一覧（社会・国語のメニュー）でもどせる。切りかえたときも `last` を更新する（同期で新しいほうを残すため）
 - 問題データは `content/questions/{history,geography,civics,current}.csv`（current＝時事。id は `j0001`〜）。書式は `content/README.md`、単元は `content/units.json`
   - ダッシュボードの単元の小見出し（地方別・しくみ別など）は `content/unit-groups.json`。単元を足したらここにも入れる（`npm run questions` が確認する）
   - `scripts/build-questions.mjs` が検証して `data/questions.generated.json`（git 管理外）を作る
 - データシート（表・グラフ・組織図の一部をかくし、タップでめくる赤シート式）は `content/sheets/*.json`。書式は `content/README.md`。統計は元の統計から取る（塾の資料の数字を写さない）。記録は「シートid@かくし方」ごとの × の一覧
+  - 帯グラフ問題（bars のシートに `quiz` を書くと「データ」の「グラフの問題」に出る。`components/BarQuiz.tsx`）：行の帯を見て、どの行かを4択で答える。`quiz.notes` は行ごとの見分け方（自作）。記録は社会の `progress:v2` に「シートid:行の名前@bar」。`scripts/update-industry.mjs` で数字を取り直しても `quiz` は残る（数字が変わったら notes の割合も見直す）
 - 白地図ドリル（1枚の地図に山脈の線・火山の▲を並べて答える）は `content/maps/places.csv`・`sets.csv`。書式は `content/README.md`。記録は「地名＠答え方」（例 `p0004@pick`）ごと
 - 漢字ドリル（まちがえやすい字のある語句を「どっち？」と手書きで練習）は `content/kanji/words.csv`。書式は `content/README.md`。記録は「語句id@答え方」（例 `k0001@write`）ごと。答えに語句が入った問題とは `scripts/build-kanji.mjs` が自動でつなぐ
   - 誤字は実際によくあるまちがいだけにし、正しい書き方としても使われるもの（下克上・木曾など）は入れない。問題を足したら、答えの語句で書きまちがえやすいものを words.csv にも足す
 - 正誤ドリル（入試の「X・Yの正誤の組合せ」。誤りの文はどの語句がまちがいかもタップで答える）は `content/seigo/statements.csv`。書式は `content/README.md`。記録は「文id@seigo」（例 `s0001@seigo`）ごと。サイドバーの「入試の形」に置く（記述の練習などもここに足す）
 - ロードマップと課題は `docs/社会学習roadmap.xlsx`
+- 教科の色：社会＝黄色（山吹色。白い字が読める濃さ）、理科＝青緑、国語＝赤（`app/globals.css` の data-subject）
 - UI文言は小学生が読める日本語で。難易度名に実在の学校名を使わない（「最難関」）
 
 ## 問題を追加・修正するとき（「inbox を処理して」）

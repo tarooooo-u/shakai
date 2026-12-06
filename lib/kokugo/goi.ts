@@ -4,7 +4,7 @@
 // 「意味を選ぶ」「用例の（　）に入る語を選ぶ」の4択をその場で作る。記録は「語id@種類」ごと（例 g0001@imi）。
 import data from "@/data/kokugo/goi.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, type QuestionRecord } from "../progress";
+import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -132,6 +132,8 @@ export type GoiProgress = Record<string, QuestionRecord>;
 const store = createProfileStore<GoiProgress>("kokugo-goi:v1", {}, "entries");
 export const useGoiProgress = store.use;
 
+export const retireGoi = (id: string, on: boolean) => store.set(withRetired(store.get(), id, on));
+
 export function recordGoi(id: string, grade: Grade) {
   const current = store.get();
   const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
@@ -146,7 +148,7 @@ export function pickSession(qs: GQuestion[], progress: GoiProgress, n = 10) {
   const active = qs.filter((q) => isActive(progress[q.id]));
   const out: GQuestion[] = [];
   const used = new Set<string>();
-  for (const q of shuffle(active.length ? active : qs)) {
+  for (const q of shuffle(active.length ? active : qs.filter((q) => notRetired(progress[q.id])))) {
     if (used.has(q.word.id)) continue;
     used.add(q.word.id);
     out.push(q);

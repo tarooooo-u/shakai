@@ -3,7 +3,7 @@
 import { KANJI_WORDS, MAP_SETS, QUESTIONS, SEIGO, SHEETS } from "@/data";
 import { useFavorites } from "@/lib/favorites";
 import { createLocalStore } from "@/lib/localStore";
-import { needsReview, type Progress } from "@/lib/progress";
+import { isRetired, needsReview, type Progress } from "@/lib/progress";
 import { leaveProfile, type Profile } from "@/lib/profiles";
 import { CATEGORIES, CATEGORY_LABEL, inCategory, type Category } from "@/lib/types";
 import { ProfileBadge } from "./ProfileGate";
@@ -16,6 +16,7 @@ export type Page =
   | { kind: "dashboard" }
   | { kind: "favorites" }
   | { kind: "review" }
+  | { kind: "retired" }
   | { kind: "category"; category: Category }
   | { kind: "theme"; tag: string }
   | { kind: "mapsets" }
@@ -123,6 +124,7 @@ export default function Sidebar({
   const storedCollapsed = collapsedStore.use();
   const collapsed = mode === "rail" && storedCollapsed;
   const reviewCount = QUESTIONS.filter((q) => needsReview(progress[q.id])).length;
+  const retiredCount = QUESTIONS.filter((q) => isRetired(progress[q.id])).length;
   const favoriteCount = favorites.filter((id) => QUESTIONS.some((q) => q.id === id)).length;
   const nav = { page, collapsed, onNavigate };
 
@@ -168,6 +170,7 @@ export default function Sidebar({
       <Heading collapsed={collapsed}>じぶんの問題</Heading>
       <Item {...nav} to={{ kind: "favorites" }} mark="★" label="お気に入り" count={favoriteCount} tone="text-unsure" />
       <Item {...nav} to={{ kind: "review" }} mark="×" label="間違えた問題" count={reviewCount} tone="text-ng" />
+      <Item {...nav} to={{ kind: "retired" }} mark="✓" label="もう出さない問題" count={retiredCount} tone="text-ok" />
 
       <Heading collapsed={collapsed}>分野</Heading>
       {CATEGORIES.map((c) => (

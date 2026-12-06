@@ -1,27 +1,36 @@
 "use client";
 
-import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { QUESTION_BY_ID as BUNGAKU_BY_ID, SETS as BUNGAKU_SETS, pickSession as pickBungaku, questionsOf as bungakuOf, retireBungaku, useBungakuProgress } from "@/lib/kokugo/bungaku";
 import { loadItems, useKokugoIndex } from "@/lib/kokugo/data";
-import { kokugoSettingStore, useKokugoProgress, type KokugoProgress } from "@/lib/kokugo/progress";
+import { QUESTION_BY_ID as GOI_BY_ID, SETS as GOI_SETS, pickSession as pickGoi, questionsOf as goiOf, retireGoi, useGoiProgress } from "@/lib/kokugo/goi";
+import { FIELDS, QUESTION_BY_ID as KOTOBA_BY_ID, pickSession as pickKotoba, questionsOf as kotobaOf, retireKotoba, useKotobaProgress } from "@/lib/kokugo/kotoba";
+import { DRILLS, DRILL_LABEL, favoritesOf, favKey, toggleKokugoFavorite, useKokugoFavorites, type Drill } from "@/lib/kokugo/marks";
+import { kokugoSettingStore, retireKokugo, useKokugoProgress, type KokugoProgress } from "@/lib/kokugo/progress";
 import { CHECK_ORDER, RULES, RULE_BY_ID, type RuleId } from "@/lib/kokugo/rules";
 import { KANSUJI, kanjiNum, type KokugoIndex, type KokugoItem } from "@/lib/kokugo/types";
 import { leaveProfile, useCurrentProfile, useHydrated, type Profile } from "@/lib/profiles";
-import { isActive, isGraduated, needsReview } from "@/lib/progress";
+import { isActive, isGraduated, isRetired, needsReview, notRetired, type QuestionRecord } from "@/lib/progress";
 import { useAppBoot, useRememberSubject } from "@/lib/subjects";
 import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
-import { BarButton, BottomBar, GradeMark, Section } from "../ui";
+import { BarButton, BottomBar, FavoriteButton, GradeMark, RetireButton, Section } from "../ui";
+import BungakuSection from "./BungakuApp";
+import GoiSection from "./GoiApp";
 import KokugoQuiz, { type KokugoAnswer } from "./KokugoQuiz";
+import KokugoSidebar, { type KokugoPage } from "./KokugoSidebar";
+import LineageView from "./LineageView";
+import KotobaSection from "./KotobaApp";
 
-type Page = { kind: "home" } | { kind: "school"; id: string } | { kind: "rules" };
 type Overlay = { kind: "quiz"; items: KokugoItem[] } | { kind: "result"; items: KokugoItem[]; answers: Record<string, KokugoAnswer> } | null;
 
 /**
- * 国語ドリル（/kokugo）。入試の選択肢問題で、正解とわな（迷う2つ）だけを出し、決め手の「型」を練習する。
+ * 国語ドリル（/kokugo）。左のメニュー（KokugoSidebar）から、ダッシュボード・迷う2択・一問一答（ことば知識・語彙・文学史）を開く。
+ * 迷う2択：入試の選択肢問題で、正解とわな（迷う2つ）だけを出し、決め手の「型」を練習する。
  * 過去問の本文・選択肢は git に入れず、/api/kokugo/*.json から読む（lib/kokugo/data.ts）。
+ * /kokugo/kotoba などは、同じ画面を initial の画面から開く。
  */
-export default function KokugoApp() {
+export default function KokugoApp({ initial = { kind: "dashboard" } }: { initial?: KokugoPage }) {
   const hydrated = useHydrated();
   const profile = useCurrentProfile();
   useAppBoot();
@@ -30,28 +39,59 @@ export default function KokugoApp() {
   if (!hydrated || !profile) return null;
   return (
     <div data-subject="kokugo" className="flex flex-1">
-      <Main key={profile.id} profile={profile} />
+      <Main key={profile.id} profile={profile} initial={initial} />
     </div>
   );
 }
 
-function Main({ profile }: { profile: Profile }) {
+/** ドリルごとの記録と「もう出さない」の切りかえ */
+function useDrills() {
+  const meu = useKokugoProgress();
+  const bungaku = useBungakuProgress();
+  const goi = useGoiProgress();
+  const kotoba = useKotobaProgress();
+  const progress: Record<Drill, Record<string, QuestionRecord>> = { meu, bungaku, goi, kotoba };
+  return progress;
+}
+const RETIRE: Record<Drill, (id: string, on: boolean) => void> = { meu: retireKokugo, bungaku: retireBungaku, goi: retireGoi, kotoba: retireKotoba };
+
+function Main({ profile, initial }: { profile: Profile; initial: KokugoPage }) {
   useRememberSubject("kokugo");
-  const progress = useKokugoProgress();
+  const drills = useDrills();
+  const progress = drills.meu as KokugoProgress;
+  const favorites = useKokugoFavorites();
   const state = useKokugoIndex();
-  const [page, setPage] = useState<Page>({ kind: "home" });
+  const [page, setPage] = useState<KokugoPage>(initial);
+  // 同じ画面をもう一度押したときも、最初から（解いている途中ならやめる）
+  const [pageKey, setPageKey] = useState(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [loading, setLoading] = useState(false);
   const [runKey, setRunKey] = useState(0);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  // 一問一答を解いているあいだはメニューをしまう（社会と同じ）
+  const [sectionFocus, setSectionFocus] = useState(false);
+  const onFocus = useCallback((on: boolean) => setSectionFocus(on), []);
+  const focus = overlay?.kind === "quiz" || (overlay === null && sectionFocus);
+
+  useEffect(() => {
+    if (!drawerOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawerOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   const show = (next: Overlay) => {
     setOverlay(next);
     window.scrollTo(0, 0);
   };
-  const navigate = (next: Page) => {
+  const navigate = (next: KokugoPage) => {
     setPage(next);
+    setPageKey((k) => k + 1);
+    setSectionFocus(false);
+    setDrawerOpen(false);
     show(null);
   };
+  // 迷う2択を解く（本文をふくむデータを読んでから）
   const start = async (ids: string[]) => {
     if (state.status !== "ok" || ids.length === 0 || loading) return;
     setLoading(true);
@@ -68,7 +108,36 @@ function Main({ profile }: { profile: Profile }) {
     }
   };
 
+  const retiredCount = DRILLS.reduce((n, d) => n + Object.values(drills[d]).filter(isRetired).length, 0);
+  const favoriteCount = favorites.length;
+  const index = state.status === "ok" ? state.index : null;
+
   const content = (() => {
+    if (overlay?.kind === "quiz")
+      return <KokugoQuiz key={runKey} items={overlay.items} onFinish={(answers) => show(Object.keys(answers).length ? { kind: "result", items: overlay.items, answers } : null)} />;
+    if (overlay?.kind === "result")
+      return <Result items={overlay.items} answers={overlay.answers} onRetry={start} onBack={() => show(null)} />;
+    switch (page.kind) {
+      case "dashboard":
+        return <Dashboard index={index} drills={drills} onNavigate={navigate} onStartMeu={start} />;
+      case "kotoba":
+        return <KotobaSection key={pageKey} start={page.start} onFocus={onFocus} />;
+      case "goi":
+        return <GoiSection key={pageKey} view="home" start={page.start} onFocus={onFocus} />;
+      case "goi-search":
+        return <GoiSection key={pageKey} view="search" onFocus={onFocus} />;
+      case "bungaku":
+        return <BungakuSection key={pageKey} view="home" start={page.start} onFocus={onFocus} />;
+      case "bungaku-list":
+        return <BungakuSection key={pageKey} view="list" onFocus={onFocus} />;
+      case "lineage":
+        return <LineageView key={pageKey} />;
+      case "favorites":
+        return <Marked mode="favorites" index={index} drills={drills} favorites={favorites} onNavigate={navigate} onStartMeu={start} />;
+      case "retired":
+        return <Marked mode="retired" index={index} drills={drills} favorites={favorites} onNavigate={navigate} onStartMeu={start} />;
+    }
+    // ここから下は迷う2択（過去問のデータが要る）
     if (state.status === "loading") return <p className="text-muted">読みこみ中…</p>;
     if (state.status === "error")
       return (
@@ -76,29 +145,46 @@ function Main({ profile }: { profile: Profile }) {
           国語の問題が読めませんでした。通信を確かめて、開き直してね。
         </p>
       );
-    const { index } = state;
-    if (overlay?.kind === "quiz")
-      return <KokugoQuiz key={runKey} items={overlay.items} onFinish={(answers) => show({ kind: "result", items: overlay.items, answers })} />;
-    if (overlay?.kind === "result")
-      return <Result items={overlay.items} answers={overlay.answers} onRetry={start} onBack={() => show(null)} />;
     switch (page.kind) {
-      case "home":
-        return <Home index={index} progress={progress} onNavigate={navigate} />;
+      case "meu":
+        return <Home index={state.index} progress={progress} onNavigate={navigate} />;
       case "school": {
-        const school = index.schools.find((s) => s.id === page.id);
+        const school = state.index.schools.find((s) => s.id === page.id);
         if (!school) return null;
         return <School school={school} progress={progress} onStart={start} />;
       }
       case "rules":
-        return <Rules index={index} progress={progress} onStart={start} />;
+        return <Rules index={state.index} progress={progress} onStart={start} />;
     }
   })();
 
+  const sidebar = { page, profile, favoriteCount, retiredCount, onNavigate: navigate };
   return (
-    <div className="min-w-0 flex-1">
-      <div className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-2 py-1.5 sm:px-4">
-          <SubjectSwitch subject="kokugo" onHome={() => navigate({ kind: "home" })} />
+    <div className="flex flex-1">
+      {/* PC・iPad横向き：左に常に出す（解いているあいだはしまう） */}
+      <div className={`sticky top-0 hidden h-dvh shrink-0 ${focus ? "" : "md:block"}`}>
+        <KokugoSidebar mode="rail" {...sidebar} />
+      </div>
+
+      {/* スマホ・iPad縦向き：上に重ねて開く */}
+      {drawerOpen && (
+        <div className="fixed inset-0 z-40 flex md:hidden">
+          <KokugoSidebar mode="drawer" {...sidebar} onClose={() => setDrawerOpen(false)} />
+          <button type="button" aria-label="メニューを閉じる" className="flex-1 bg-black/30" onClick={() => setDrawerOpen(false)} />
+        </div>
+      )}
+
+      <div className="min-w-0 flex-1">
+        <div className={`sticky top-0 z-30 items-center gap-2 border-b border-line bg-bg/95 px-2 py-1.5 backdrop-blur md:hidden ${focus ? "hidden" : "flex"}`}>
+          <button
+            type="button"
+            aria-label="メニューを開く"
+            onClick={() => setDrawerOpen(true)}
+            className="flex size-10 items-center justify-center rounded-xl text-xl hover:bg-surface-2"
+          >
+            ☰
+          </button>
+          <SubjectSwitch subject="kokugo" onHome={() => navigate({ kind: "dashboard" })} />
           <button
             type="button"
             onClick={leaveProfile}
@@ -109,47 +195,20 @@ function Main({ profile }: { profile: Profile }) {
             {profile.name}
           </button>
         </div>
-        {!overlay && (
-          <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2 pb-1.5 sm:px-4">
-            {(
-              [
-                ["home", "学校・年度"],
-                ["rules", "迷ったときの型"],
-              ] as const
-            ).map(([kind, label]) => (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={page.kind === kind || (kind === "home" && page.kind === "school")}
-                onClick={() => navigate({ kind })}
-                className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-accent/10 aria-pressed:text-accent"
-              >
-                {label}
-              </button>
-            ))}
-            <Link href="/kokugo/bungakushi" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              文学史
-            </Link>
-            <Link href="/kokugo/goi" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              語彙
-            </Link>
-            <Link href="/kokugo/kotoba" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              ことば
-            </Link>
-          </nav>
-        )}
+        <main className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${focus ? "py-3" : "py-5 sm:py-8"}`}>
+          {loading && <p className="mb-3 text-sm text-muted">問題を読みこみ中…</p>}
+          {content}
+        </main>
       </div>
-      <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">
-        {loading && <p className="mb-3 text-sm text-muted">問題を読みこみ中…</p>}
-        {content}
-      </main>
     </div>
   );
 }
 
-// ───── 画面 ─────
+// ───── 数える ─────
 
-function countOf(ids: string[], progress: KokugoProgress) {
+type Count = { total: number; solved: number; graduated: number; review: number };
+
+function countOf(ids: string[], progress: Record<string, QuestionRecord>): Count {
   let solved = 0;
   let graduated = 0;
   let review = 0;
@@ -162,7 +221,261 @@ function countOf(ids: string[], progress: KokugoProgress) {
   return { total: ids.length, solved, graduated, review };
 }
 
-function Home({ index, progress, onNavigate }: { index: KokugoIndex; progress: KokugoProgress; onNavigate: (p: Page) => void }) {
+// ───── ダッシュボード ─────
+
+// 入試の日（カウントダウン用。社会・理科と同じ）
+const EXAM_DATE = new Date(2027, 1, 1);
+const DAY = 24 * 60 * 60 * 1000;
+
+/** 1行：名前・卒業の棒・卒業/全部。押すと始まる（または開く） */
+function Row({ label, sub, c, onClick }: { label: string; sub?: string; c: Count; onClick: () => void }) {
+  const rate = c.total ? c.graduated / c.total : 0;
+  return (
+    <li>
+      <button type="button" onClick={onClick} className="flex min-h-12 w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-surface-2">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{label}</span>
+          {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
+        </span>
+        {c.review > 0 && <span className="text-xs text-ng">復習 {c.review}</span>}
+        <span className="h-2 w-20 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+          <span className="block h-full bg-ok" style={{ width: `${rate * 100}%` }} />
+        </span>
+        <span className="w-16 text-right text-xs tabular-nums text-muted">
+          {c.graduated}/{c.total}
+        </span>
+        <span aria-hidden="true" className="w-3 text-muted">
+          ›
+        </span>
+      </button>
+    </li>
+  );
+}
+
+function Rows({ children }: { children: ReactNode }) {
+  return <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface">{children}</ul>;
+}
+
+function Dashboard({
+  index,
+  drills,
+  onNavigate,
+  onStartMeu,
+}: {
+  index: KokugoIndex | null;
+  drills: Record<Drill, Record<string, QuestionRecord>>;
+  onNavigate: (p: KokugoPage) => void;
+  onStartMeu: (ids: string[]) => void;
+}) {
+  const [now] = useState(() => Date.now());
+  const daysLeft = Math.ceil((EXAM_DATE.getTime() - now) / DAY);
+  const ids = <T extends { id: string }>(qs: T[]) => qs.map((q) => q.id);
+  const startType = (id: RuleId) => {
+    if (!index) return;
+    const qs = index.questions.filter((q) => q.types.includes(id) && notRetired(drills.meu[q.id])).map((q) => q.id);
+    const active = qs.filter((q) => isActive(drills.meu[q]));
+    onStartMeu((active.length ? active : qs).slice(0, 10));
+  };
+  return (
+    <div className="space-y-7">
+      <header className="flex items-end justify-between gap-3">
+        <h1 className="text-2xl font-bold">ダッシュボード</h1>
+        {daysLeft > 0 && <p className="text-sm text-muted">入試まで あと {daysLeft}日</p>}
+      </header>
+      <p className="-mt-4 text-sm text-muted">行を押すと、卒業していない問題から10問始まるよ。棒は卒業した問題の数。</p>
+
+      <Section title="迷う2択（入試の選択肢）">
+        {!index ? (
+          <p className="text-sm text-muted">読みこみ中…</p>
+        ) : (
+          <div className="space-y-3">
+            <Rows>
+              {index.schools.map((s) => (
+                <Row
+                  key={s.id}
+                  label={s.name}
+                  sub={`${s.tests.length}回分`}
+                  c={countOf(s.tests.flatMap((t) => t.parts.flatMap((p) => p.ids)), drills.meu)}
+                  onClick={() => onNavigate({ kind: "school", id: s.id })}
+                />
+              ))}
+            </Rows>
+            <h3 className="text-xs font-bold text-muted">型ごと</h3>
+            <Rows>
+              {RULES.map((r) => {
+                const qs = index.questions.filter((q) => q.types.includes(r.id)).map((q) => q.id);
+                return <Row key={r.id} label={`${r.no} ${r.name}`} c={countOf(qs, drills.meu)} onClick={() => startType(r.id)} />;
+              })}
+            </Rows>
+          </div>
+        )}
+      </Section>
+
+      <Section title="ことば知識">
+        <Rows>
+          {FIELDS.map((f) => {
+            const qs = kotobaOf(f.id);
+            return (
+              <Row
+                key={f.id}
+                label={f.label}
+                c={countOf(ids(qs), drills.kotoba)}
+                onClick={() => onNavigate({ kind: "kotoba", start: ids(pickKotoba(qs, drills.kotoba)) })}
+              />
+            );
+          })}
+        </Rows>
+      </Section>
+
+      <Section title="語彙">
+        <Rows>
+          {GOI_SETS.map((s) => {
+            const qs = goiOf({ set: s.id });
+            return (
+              <Row key={s.id} label={s.label} c={countOf(ids(qs), drills.goi)} onClick={() => onNavigate({ kind: "goi", start: ids(pickGoi(qs, drills.goi)) })} />
+            );
+          })}
+          <Row label="ぜんぶの語彙" sub="ことば・慣用句・四字熟語・カタカナ語" c={countOf([...GOI_BY_ID.keys()], drills.goi)} onClick={() => onNavigate({ kind: "goi" })} />
+        </Rows>
+      </Section>
+
+      <Section title="文学史">
+        <Rows>
+          {BUNGAKU_SETS.map((s) => {
+            const qs = bungakuOf(s.id);
+            return (
+              <Row
+                key={s.id}
+                label={s.label}
+                c={countOf(ids(qs), drills.bungaku)}
+                onClick={() => onNavigate({ kind: "bungaku", start: ids(pickBungaku(qs, drills.bungaku)) })}
+              />
+            );
+          })}
+        </Rows>
+      </Section>
+    </div>
+  );
+}
+
+// ───── お気に入り・もう出さない問題 ─────
+
+/** 一覧の1行に出す、問題と答え */
+function describe(drill: Drill, id: string, index: KokugoIndex | null): { q: string; a?: string } | null {
+  switch (drill) {
+    case "kotoba": {
+      const q = KOTOBA_BY_ID.get(id);
+      return q ? { q: q.ask, a: q.answer } : null;
+    }
+    case "goi": {
+      const q = GOI_BY_ID.get(id);
+      return q ? { q: q.word.word, a: q.word.mean } : null;
+    }
+    case "bungaku": {
+      const q = BUNGAKU_BY_ID.get(id);
+      return q ? { q: q.ask, a: q.answer } : null;
+    }
+    case "meu": {
+      // 例 kaijo-2026-1-1-2（学校-年-回-大問-問）。本文・選択肢はここでは出さない
+      const iq = index?.questions.find((q) => q.id === id);
+      if (!index || !iq) return null;
+      const school = index.schools.find((s) => s.tests.some((t) => t.id === iq.test));
+      const test = school?.tests.find((t) => t.id === iq.test);
+      const [part, q] = id.split("-").slice(-2).map(Number);
+      return {
+        q: `${school?.name ?? ""} ${test?.label ?? ""}・大問${KANSUJI[part]}・問${kanjiNum(q)}`,
+        a: iq.types.map((t) => RULE_BY_ID.get(t)!.no + RULE_BY_ID.get(t)!.name).join("・"),
+      };
+    }
+  }
+}
+
+function Marked({
+  mode,
+  index,
+  drills,
+  favorites,
+  onNavigate,
+  onStartMeu,
+}: {
+  mode: "favorites" | "retired";
+  index: KokugoIndex | null;
+  drills: Record<Drill, Record<string, QuestionRecord>>;
+  favorites: string[];
+  onNavigate: (p: KokugoPage) => void;
+  onStartMeu: (ids: string[]) => void;
+}) {
+  const idsOf = (d: Drill) =>
+    mode === "favorites"
+      ? favoritesOf(favorites, d)
+      : Object.entries(drills[d])
+          .filter(([, r]) => isRetired(r))
+          .sort((a, b) => b[1].last - a[1].last)
+          .map(([id]) => id);
+  const total = DRILLS.reduce((n, d) => n + idsOf(d).length, 0);
+  const startOf = (d: Drill, ids: string[]) => {
+    if (d === "meu") onStartMeu(ids);
+    else onNavigate({ kind: d, start: ids });
+  };
+  return (
+    <div className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold">
+          {mode === "favorites" ? "お気に入り" : "もう出さない問題"}
+          <span className="ml-2 text-base font-semibold text-muted">{total}問</span>
+        </h1>
+        <p className="text-sm leading-relaxed text-muted">
+          {mode === "favorites"
+            ? "問題の ☆ を押すと、ここに集まります。"
+            : "答えたあとの「もう出さない」を押した問題です。もう二度と出題しません。「✓ もう出さない」を押すと、また出るようになります。"}
+        </p>
+      </header>
+      {DRILLS.map((d) => {
+        const ids = idsOf(d);
+        if (!ids.length) return null;
+        return (
+          <Section key={d} title={`${DRILL_LABEL[d]}（${ids.length}）`}>
+            {mode === "favorites" && (
+              <button
+                type="button"
+                onClick={() => startOf(d, ids)}
+                className="min-h-12 w-full rounded-2xl bg-accent px-5 font-bold text-accent-ink transition-opacity hover:opacity-90"
+              >
+                この{ids.length}問を解く
+              </button>
+            )}
+            <ul className="space-y-2">
+              {ids.map((id) => {
+                const text = describe(d, id, index);
+                const r = drills[d][id];
+                return (
+                  <li key={id} className="flex items-center gap-1 rounded-2xl border border-line bg-surface p-2 pl-4">
+                    <span className="w-5 shrink-0 text-lg">{r && r.ok + r.unsure + r.ng > 0 ? <GradeMark grade={r.grade} /> : null}</span>
+                    <span className="min-w-0 flex-1 space-y-0.5 py-1">
+                      <span className="block text-sm leading-relaxed">{text?.q ?? id}</span>
+                      {text?.a && <span className="block text-sm font-bold text-accent">{text.a}</span>}
+                    </span>
+                    {mode === "retired" && <RetireButton on={isRetired(r)} onClick={() => RETIRE[d](id, !isRetired(r))} />}
+                    <FavoriteButton on={favorites.includes(favKey(d, id))} onClick={() => toggleKokugoFavorite(d, id)} />
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+        );
+      })}
+      {total === 0 && (
+        <p className="rounded-2xl border border-line bg-surface p-8 text-center text-muted">
+          {mode === "favorites" ? "まだ ☆ をつけた問題はありません。" : "まだ「もう出さない」にした問題はありません。"}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ───── 迷う2択 ─────
+
+function Home({ index, progress, onNavigate }: { index: KokugoIndex; progress: KokugoProgress; onNavigate: (p: KokugoPage) => void }) {
   const setting = kokugoSettingStore.use();
   return (
     <div className="space-y-8">
@@ -271,7 +584,7 @@ function School({ school, progress, onStart }: { school: KokugoIndex["schools"][
                       <button
                         key={p.no}
                         type="button"
-                        onClick={() => onStart(p.ids)}
+                        onClick={() => onStart(p.ids.filter((id) => notRetired(progress[id])))}
                         className="min-h-14 min-w-36 flex-1 rounded-xl border-2 border-accent/30 bg-accent/5 px-3 py-1.5 text-left hover:border-accent"
                       >
                         <span className="block font-bold">
@@ -296,7 +609,7 @@ function School({ school, progress, onStart }: { school: KokugoIndex["schools"][
 
 function Rules({ index, progress, onStart }: { index: KokugoIndex; progress: KokugoProgress; onStart: (ids: string[]) => void }) {
   const startType = (id: RuleId) => {
-    const qs = index.questions.filter((q) => q.types.includes(id)).map((q) => q.id);
+    const qs = index.questions.filter((q) => q.types.includes(id) && notRetired(progress[q.id])).map((q) => q.id);
     // 卒業していないものを先に、新しい年度から。10問まで
     const active = qs.filter((q) => isActive(progress[q]));
     onStart((active.length ? active : qs).slice(0, 10));

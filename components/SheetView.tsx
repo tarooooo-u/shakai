@@ -78,7 +78,7 @@ function Hide({
   );
 }
 
-export default function SheetView({ sheet, onBack }: { sheet: Sheet; onBack: () => void }) {
+export default function SheetView({ sheet, onBack, onQuiz }: { sheet: Sheet; onBack: () => void; onQuiz?: (sheetId: string) => void }) {
   const modes = modeStore.use();
   const mode = sheet.modes.find((m) => m.id === modes[sheet.id]) ?? sheet.modes[0];
   const scopes = scopeStore.use();
@@ -117,6 +117,16 @@ export default function SheetView({ sheet, onBack }: { sheet: Sheet; onBack: () 
         <h1 className="text-2xl font-bold">{sheet.title}</h1>
         {sheet.note && <p className="text-xs leading-relaxed text-muted">{sheet.note}</p>}
       </header>
+
+      {sheet.kind === "bars" && sheet.quiz && onQuiz && (
+        <button
+          type="button"
+          onClick={() => onQuiz(sheet.id)}
+          className="min-h-12 w-full rounded-2xl bg-accent px-5 text-left font-bold text-accent-ink transition-opacity hover:opacity-90"
+        >
+          問題：{sheet.quiz.title}（{sheet.quiz.asked.length}問） ›
+        </button>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {sheet.modes.map((m) => (
@@ -312,7 +322,7 @@ function Cards({ sheet }: { sheet: Extract<Sheet, { kind: "cards" }> }) {
 
 // ───── 帯グラフ（割合の移り変わり）─────
 
-const SERIES_COLORS = ["#7fb0de", "#9aa0a8", "#e8b04f", "#7cc485", "#c497d6", "#e48c7c"];
+export const SERIES_COLORS = ["#7fb0de", "#9aa0a8", "#e8b04f", "#7cc485", "#c497d6", "#e48c7c"];
 
 function Bars({ sheet }: { sheet: Extract<Sheet, { kind: "bars" }> }) {
   return (

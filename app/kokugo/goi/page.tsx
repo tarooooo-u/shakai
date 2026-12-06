@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import GoiApp from "@/components/kokugo/GoiApp";
+import KokugoApp from "@/components/kokugo/KokugoApp";
 
 export const metadata: Metadata = {
   title: "国語ドリル｜語彙",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <GoiApp />;
+  return <KokugoApp initial={{ kind: "goi" }} />;
 }

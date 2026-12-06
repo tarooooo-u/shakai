@@ -1,7 +1,7 @@
 // 漢字ドリル：まちがえやすい字のある語句を「どっち？」（正しい書き方をえらぶ）と「書く」で練習する。
 // 語句は content/kanji/words.csv（scripts/build-kanji.mjs が data/kanji.generated.json にする）。
 // 学習記録は「語句 × 答え方」ごと（例: k0001@write）。ふだんの問題の記録とは別に数える。
-import { isActive, isGraduated, type Progress } from "./progress";
+import { isActive, isGraduated, notRetired, type Progress } from "./progress";
 import { shuffle } from "./session";
 import type { Category } from "./types";
 
@@ -48,7 +48,7 @@ export type KanjiRun = {
 
 /** 出す語句：卒業していないものからランダムに count 個（0 なら全部）。全部卒業していたら卒業したものから */
 export function kanjiTargets(words: KanjiWord[], mode: KanjiMode, progress: Progress, count: number) {
-  const pool = words.filter((w) => canAsk(w, mode));
+  const pool = words.filter((w) => canAsk(w, mode) && notRetired(progress[kanjiKey(w.id, mode)]));
   const active = pool.filter((w) => isActive(progress[kanjiKey(w.id, mode)]));
   const ids = shuffle(active.length ? active : pool).map((w) => w.id);
   return count > 0 ? ids.slice(0, count) : ids;

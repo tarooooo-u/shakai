@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { isActive, isGraduated, needsReview, type Progress } from "@/lib/progress";
+import { isActive, isGraduated, needsReview, notRetired, type Progress } from "@/lib/progress";
 import { STYLE_LABEL, shuffle, type Style } from "@/lib/session";
 import { isExpired, type Question } from "@/lib/types";
 import { Chip, Section, SmallChip } from "./ui";
@@ -48,7 +48,7 @@ export default function TopicPage({
   const active = questions.filter((q) => isActive(progress[q.id]));
   const inUnits = units.length ? questions.filter((q) => units.includes(unitOf(q))) : questions;
   // 入試が終わった時事の問題は出さない
-  const pool = inUnits.filter((q) => !isExpired(q) && (includeGraduated || isActive(progress[q.id])));
+  const pool = inUnits.filter((q) => !isExpired(q) && notRetired(progress[q.id]) && (includeGraduated || isActive(progress[q.id])));
   const willAsk = count ? Math.min(count, pool.length) : pool.length;
   const pick = (list: Question[], n: number) => shuffle(list.map((q) => q.id)).slice(0, n || undefined);
   const toggleUnit = (u: string) => setUnits(units.includes(u) ? units.filter((x) => x !== u) : [...units, u]);

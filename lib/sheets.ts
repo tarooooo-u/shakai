@@ -28,6 +28,20 @@ type SheetBase = {
   source: string;
 };
 
+/**
+ * 帯グラフ問題（グラフを見て、どの行か4択で答える）。asked＝出す行、reference＝比べるために下に出す行（全国など）。
+ * totalScale をかけて totalUnit で合計を出す（十億円 → 兆円 なら 0.001）。notes＝行ごとの見分け方
+ */
+export type BarQuizSpec = {
+  title: string;
+  ask: string;
+  reference: string | null;
+  totalUnit: string | null;
+  totalScale: number;
+  asked: string[];
+  notes: Record<string, string>;
+};
+
 export type Sheet = SheetBase &
   (
     | { kind: "tree"; root: TreeNode }
@@ -43,8 +57,10 @@ export type Sheet = SheetBase &
     | {
         kind: "bars";
         series: string[];
-        /** percents は build で計算した割合（％、小数1けた） */
-        rows: { label: string; percents: number[] }[];
+        /** percents は build で計算した割合（％、小数1けた）。total は values の合計（valueUnit） */
+        rows: { label: string; percents: number[]; total: number }[];
+        valueUnit: string;
+        quiz?: BarQuizSpec;
       }
     | {
         kind: "lines";
@@ -155,3 +171,11 @@ export function touchSheet(sheetId: string, modeId: string) {
 export function ngCount(progress: SheetProgress, sheet: Sheet) {
   return sheet.modes.reduce((s, m) => s + (progress[sheetKey(sheet.id, m.id)]?.ng.length ?? 0), 0);
 }
+
+// ───── 帯グラフ問題 ─────
+// 記録は社会の学習記録（progress:v2）に「シートid:行@bar」で入れる（〇2回で卒業・もう出さない も同じ）
+
+export type BarSheet = Extract<Sheet, { kind: "bars" }>;
+export const barKey = (sheetId: string, label: string) => `${sheetId}:${label}@bar`;
+/** barKey から行の名前を取り出す */
+export const barLabel = (key: string) => key.slice(key.indexOf(":") + 1, key.lastIndexOf("@"));

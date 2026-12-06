@@ -1,15 +1,17 @@
 "use client";
 
 import { SHEETS } from "@/data";
-import { ngCount, sheetKey, useSheetProgress, type Sheet } from "@/lib/sheets";
+import { isGraduated, needsReview, type Progress } from "@/lib/progress";
+import { barKey, ngCount, sheetKey, useSheetProgress, type BarSheet, type Sheet } from "@/lib/sheets";
 import { CATEGORIES, CATEGORY_LABEL } from "@/lib/types";
 import { Section } from "./ui";
 
 const KIND_LABEL: Record<Sheet["kind"], string> = { tree: "組織図", cards: "表", bars: "グラフ", lines: "折れ線" };
 
 /** データ：図表・組織図のシートを選ぶ画面 */
-export default function SheetsPage({ onOpen }: { onOpen: (id: string) => void }) {
+export default function SheetsPage({ onOpen, onQuiz, quizProgress }: { onOpen: (id: string) => void; onQuiz: (id: string) => void; quizProgress: Progress }) {
   const progress = useSheetProgress();
+  const quizzes = SHEETS.filter((s): s is BarSheet & { quiz: NonNullable<BarSheet["quiz"]> } => s.kind === "bars" && !!s.quiz);
   return (
     <div className="space-y-7">
       <header className="space-y-1">
@@ -18,6 +20,31 @@ export default function SheetsPage({ onOpen }: { onOpen: (id: string) => void })
           表やグラフ、組織図の一部が赤い紙でかくれています。思い出してからタップしてめくろう。まちがえた所はもう一度タップして × をつけておくと、あとで × の所だけかくして復習できます。
         </p>
       </header>
+      {quizzes.length > 0 && (
+        <Section title="グラフの問題">
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {quizzes.map((s) => {
+              const records = s.quiz.asked.map((l) => quizProgress[barKey(s.id, l)]);
+              const graduated = records.filter(isGraduated).length;
+              const review = records.filter(needsReview).length;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => onQuiz(s.id)}
+                  className="rounded-2xl border-2 border-accent/40 bg-accent/5 p-4 text-left transition-colors hover:border-accent"
+                >
+                  <div className="font-bold">{s.quiz.title}</div>
+                  <div className="mt-1 text-xs text-muted">
+                    {s.quiz.asked.length}問・卒業 {graduated}
+                    {review > 0 && <span className="ml-1 font-bold text-ng">・復習 {review}</span>}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+      )}
       {CATEGORIES.map((cat) => {
         const sheets = SHEETS.filter((s) => s.category === cat);
         if (sheets.length === 0) return null;

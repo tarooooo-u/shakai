@@ -3,7 +3,7 @@
 // 1つの文に「正しい形」と「1語だけ入れかえた誤りの形」があり、出すたびにどちらかをえらぶ。
 // 誤りの形を「誤り」と見ぬけたら、どの語句がまちがいかもタップで答える。
 // 学習記録は文ごと（例: s0001@seigo）。ふだんの問題の記録とは別に数える。
-import { isActive, isGraduated, type Progress } from "./progress";
+import { isActive, isGraduated, notRetired, type Progress } from "./progress";
 import { shuffle } from "./session";
 import type { Category } from "./types";
 
@@ -43,7 +43,7 @@ export const swapOf = (s: SeigoStatement) => s.parts.find((p): p is { right: str
 /** 出す文：卒業していないものからランダムに count 個（0 なら全部）。全部卒業していたら卒業したものから。2つずつ組にするので偶数にする */
 export function seigoTargets(list: SeigoStatement[], progress: Progress, count: number) {
   const active = list.filter((s) => isActive(progress[seigoKey(s.id)]));
-  let ids = shuffle(active.length >= 2 ? active : list).map((s) => s.id);
+  let ids = shuffle(active.length >= 2 ? active : list.filter((s) => notRetired(progress[seigoKey(s.id)]))).map((s) => s.id);
   if (count > 0) ids = ids.slice(0, count);
   return ids.length % 2 ? ids.slice(0, -1) : ids;
 }

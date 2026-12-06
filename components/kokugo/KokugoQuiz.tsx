@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { kokugoSettingStore, recordKokugo } from "@/lib/kokugo/progress";
+import { favKey, toggleKokugoFavorite, useKokugoFavorites } from "@/lib/kokugo/marks";
+import { kokugoSettingStore, recordKokugo, retireKokugo, useKokugoProgress } from "@/lib/kokugo/progress";
+import { isRetired } from "@/lib/progress";
 import { RULES, RULE_BY_ID, type RuleId } from "@/lib/kokugo/rules";
 import { KANSUJI, kanjiNum, type KokugoItem, type KokugoPart, type KokugoQuestion } from "@/lib/kokugo/types";
 import type { Grade } from "@/lib/types";
-import { BarButton, BottomBar, GradeMark } from "../ui";
+import { BarButton, BottomBar, FavoriteButton, GradeMark, RetireButton } from "../ui";
 
 /** 1問の答え（結果の画面で使う） */
 export type KokugoAnswer = { grade: Grade; pick: string; tapHit: boolean | null; kata: RuleId };
@@ -33,7 +35,7 @@ export default function KokugoQuiz({ items, onFinish }: { items: KokugoItem[]; o
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 text-sm">
         <button type="button" onClick={() => onFinish(answers)} className="min-h-11 rounded-xl px-2 font-semibold text-muted hover:text-ink">
-          やめる
+          ✕ 終了
         </button>
         <span className="font-bold tabular-nums text-muted">
           {index + 1} / {items.length}
@@ -49,6 +51,8 @@ type Step = "pick" | "tap" | "kata" | "done";
 function Question({ item, onNext }: { item: KokugoItem; onNext: (a: KokugoAnswer) => void }) {
   const { test, part, question: q } = item;
   const setting = kokugoSettingStore.use();
+  const favorites = useKokugoFavorites();
+  const record = useKokugoProgress()[item.question.id];
   const chunks = useMemo(() => chunksOf(q), [q]);
   const useTap = setting.tap && chunks.length >= 2;
 
@@ -106,6 +110,10 @@ function Question({ item, onNext }: { item: KokugoItem; onNext: (a: KokugoAnswer
             {part.kind && `（${part.kind}）`}
           </span>
           <span>問{kanjiNum(q.q)}</span>
+          <span className="ml-auto flex items-center gap-1">
+            {step === "done" && <RetireButton on={isRetired(record)} onClick={() => retireKokugo(q.id, !isRetired(record))} />}
+            <FavoriteButton on={favorites.includes(favKey("meu", q.id))} onClick={() => toggleKokugoFavorite("meu", q.id)} />
+          </span>
         </div>
         <p className="text-base leading-relaxed">{q.ask}</p>
       </div>

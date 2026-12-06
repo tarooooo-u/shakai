@@ -4,14 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import { KANJI_BY_ID, QUESTION_BY_ID } from "@/data";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { judgeMap, type LatLng } from "@/lib/mapTask";
-import { recordGrade, useProgress } from "@/lib/progress";
+import { isRetired, recordGrade, setRetired, useProgress } from "@/lib/progress";
 import { asOfLabel, type Grade, type Question } from "@/lib/types";
 import type { Session } from "./App";
 import MapTap, { mapFeedback } from "./MapTap";
 import RainTempChart from "./RainTempChart";
 import { KanjiWordNotes } from "./KanjiQuiz";
 import WritingPad, { ModelAnswer, type Stroke } from "./WritingPad";
-import { BackButton, BarButton, BottomBar, CategoryBadge, DifficultyBadge, FavoriteButton, GRADE_META, GradeButtons, LookingBackNote, StatusBadge } from "./ui";
+import { BackButton, BarButton, BottomBar, CategoryBadge, DifficultyBadge, FavoriteButton, GRADE_META, GradeButtons, LookingBackNote, RetireButton, StatusBadge } from "./ui";
 
 const GRADES: Grade[] = ["ok", "unsure", "ng"];
 
@@ -165,6 +165,7 @@ export default function Quiz({
             )}
             <StatusBadge record={progress[q.id]} />
           </div>
+          {revealed && <RetireButton on={isRetired(progress[q.id])} onClick={() => setRetired(q.id, !isRetired(progress[q.id]))} />}
           <FavoriteButton on={favorites.includes(q.id)} onClick={() => toggleFavorite(q.id)} />
         </div>
 

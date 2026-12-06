@@ -6,12 +6,14 @@ import { kanjiChoices, kanjiKey, kanjiTargets, type KanjiField, type KanjiMode, 
 import { useFavorites } from "@/lib/favorites";
 import { seigoKey, seigoTargets, seigoVersions, sentence, swapOf, type SeigoRun } from "@/lib/seigo";
 import { filterSet, placeChoices, recordKey, runTargets, type KindGroup, type MapMode, type MapRun } from "@/lib/mapSets";
-import { isGraduated, needsReview, useProgress } from "@/lib/progress";
+import { isActive, isGraduated, isRetired, needsReview, notRetired, useProgress } from "@/lib/progress";
+import { barKey, barLabel, type BarSheet } from "@/lib/sheets";
 import { leaveProfile, useCurrentProfile, useHydrated, type Profile } from "@/lib/profiles";
 import { loadLastFilter } from "@/lib/homeFilter";
 import { DEFAULT_FILTER, buildChoices, pickQuestions, shuffle, type Filter, type Style } from "@/lib/session";
 import { useAppBoot, useRememberSubject } from "@/lib/subjects";
 import { CATEGORY_LABEL, UNITS, inCategory, unitIn, type Category, type Grade } from "@/lib/types";
+import BarQuiz, { type BarRun } from "./BarQuiz";
 import Home from "./Home";
 import { ProfileBadge } from "./ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "./SubjectSwitch";
@@ -52,7 +54,9 @@ type Overlay =
   | { kind: "kanjiresult"; run: KanjiRun; results: Record<string, Grade> }
   | { kind: "seigoquiz"; run: SeigoRun }
   | { kind: "seigoresult"; run: SeigoRun; results: Record<string, Grade> }
-  | { kind: "sheet"; id: string };
+  | { kind: "sheet"; id: string }
+  | { kind: "barquiz"; run: BarRun }
+  | { kind: "barresult"; run: BarRun; results: Record<string, Grade> };
 
 const ALL_UNITS = Object.values(UNITS).flat();
 
@@ -158,10 +162,27 @@ function Main({ profile }: { profile: Profile }) {
     if (ids.length === 0) ids = pickQuestions(QUESTIONS, { ...filter, mode: "all", difficulties: DEFAULT_FILTER.difficulties }, progress);
     start(ids, filter.style);
   };
+  // 帯グラフ問題（データの「グラフの問題」）。卒業していない行から。onlyKeys があればその行だけ（結果画面の「もう一度」）
+  const startBar = (sheetId: string, onlyKeys?: string[]) => {
+    const sheet = SHEETS.find((s) => s.id === sheetId) as BarSheet | undefined;
+    if (!sheet?.quiz) return;
+    const all = sheet.quiz.asked.map((l) => barKey(sheet.id, l)).filter((k) => notRetired(progress[k]));
+    const active = all.filter((k) => isActive(progress[k]));
+    const targets = onlyKeys ? shuffle(onlyKeys) : shuffle(active.length ? active : all);
+    if (targets.length === 0) return;
+    const labels = sheet.quiz.asked;
+    const choices = Object.fromEntries(
+      targets.map((k) => [k, shuffle([barLabel(k), ...shuffle(labels.filter((l) => l !== barLabel(k))).slice(0, 3)])]),
+    );
+    const graduatedBefore = targets.filter((k) => isGraduated(progress[k]));
+    setRunKey((n) => n + 1);
+    show({ kind: "barquiz", run: { sheetId, targets, choices, graduatedBefore } });
+  };
   const openList = (title: string, ids: string[]) => show({ kind: "list", title, ids });
   const back = () => show(null);
   // 演習中（問題・白地図ドリル・漢字ドリル）はメニューをしまう
-  const focus = overlay?.kind === "quiz" || overlay?.kind === "mapquiz" || overlay?.kind === "kanjiquiz" || overlay?.kind === "seigoquiz";
+  const focus =
+    overlay?.kind === "quiz" || overlay?.kind === "mapquiz" || overlay?.kind === "kanjiquiz" || overlay?.kind === "seigoquiz" || overlay?.kind === "barquiz";
 
   const content = (() => {
     if (overlay?.kind === "quiz") {
@@ -287,7 +308,38 @@ function Main({ profile }: { profile: Profile }) {
     }
     if (overlay?.kind === "sheet") {
       const sheet = SHEETS.find((s) => s.id === overlay.id);
-      if (sheet) return <SheetView key={sheet.id} sheet={sheet} onBack={back} />;
+      if (sheet) return <SheetView key={sheet.id} sheet={sheet} onBack={back} onQuiz={startBar} />;
+    }
+    if (overlay?.kind === "barquiz") {
+      const { run } = overlay;
+      const sheet = SHEETS.find((s) => s.id === run.sheetId) as BarSheet;
+      return (
+        <BarQuiz
+          key={runKey}
+          sheet={sheet}
+          run={run}
+          onFinish={(results) => {
+            const answered = run.targets.filter((k) => results[k]);
+            if (answered.length === 0) return back();
+            show({ kind: "barresult", run: { ...run, targets: answered }, results });
+          }}
+        />
+      );
+    }
+    if (overlay?.kind === "barresult") {
+      const { run, results } = overlay;
+      const sheet = SHEETS.find((s) => s.id === run.sheetId) as BarSheet;
+      return (
+        <Result
+          ids={run.targets}
+          results={results}
+          graduated={run.targets.filter((k) => isGraduated(progress[k]) && !run.graduatedBefore.includes(k))}
+          onRetry={(keys) => startBar(run.sheetId, keys)}
+          onHome={back}
+          onDashboard={() => navigate({ kind: "dashboard" })}
+          describe={(k) => ({ question: sheet.quiz!.title, answer: barLabel(k), kanjiNote: sheet.quiz!.notes[barLabel(k)] })}
+        />
+      );
     }
     if (overlay?.kind === "list") {
       return (
@@ -333,6 +385,17 @@ function Main({ profile }: { profile: Profile }) {
             emptyMessage="△・× をつけた問題が、ここに集まります。"
           />
         );
+      case "retired":
+        return (
+          <QuestionList
+            title="もう出さない問題"
+            ids={QUESTIONS.filter((q) => isRetired(progress[q.id])).map((q) => q.id)}
+            progress={progress}
+            onStart={(ids) => start(ids, "card")}
+            retire
+            emptyMessage="答えを見たあとの「もう出さない」を押すと、ここに集まります。二度と出題しません。「✓ もう出さない」を押すと、また出るようになります。"
+          />
+        );
       case "category":
         return (
           <TopicPage
@@ -369,7 +432,7 @@ function Main({ profile }: { profile: Profile }) {
       case "seigo":
         return <SeigoPage progress={progress} onStart={startSeigo} />;
       case "sheets":
-        return <SheetsPage onOpen={(id) => show({ kind: "sheet", id })} />;
+        return <SheetsPage onOpen={(id) => show({ kind: "sheet", id })} onQuiz={(id) => startBar(id)} quizProgress={progress} />;
       case "credits":
         return <Credits />;
       case "all":

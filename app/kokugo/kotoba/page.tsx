@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import KotobaApp from "@/components/kokugo/KotobaApp";
+import KokugoApp from "@/components/kokugo/KokugoApp";
 
 export const metadata: Metadata = {
   title: "国語ドリル｜ことば知識",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <KotobaApp />;
+  return <KokugoApp initial={{ kind: "kotoba" }} />;
 }

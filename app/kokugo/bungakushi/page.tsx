@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import BungakuApp from "@/components/kokugo/BungakuApp";
+import KokugoApp from "@/components/kokugo/KokugoApp";
 
 export const metadata: Metadata = {
   title: "国語ドリル｜文学史",
@@ -7,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function Page() {
-  return <BungakuApp />;
+  return <KokugoApp initial={{ kind: "bungaku" }} />;
 }

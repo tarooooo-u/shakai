@@ -4,7 +4,7 @@
 // 記録は問題id（例 c001）ごと。
 import data from "@/data/kokugo/kotoba.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, type QuestionRecord } from "../progress";
+import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -21,6 +21,7 @@ export const FIELD_LABEL = Object.fromEntries(FIELDS.map((f) => [f.id, f.label])
 export type KQuestion = { id: string; field: Field; ask: string; answer: string; wrong: string[]; note: string; checked?: string };
 
 export const QUESTIONS = data.questions as KQuestion[];
+export const QUESTION_BY_ID = new Map(QUESTIONS.map((q) => [q.id, q]));
 export const questionsOf = (field: Field) => QUESTIONS.filter((q) => q.field === field);
 
 /** 4択の選択肢（毎回まぜる） */
@@ -32,6 +33,8 @@ export type KotobaProgress = Record<string, QuestionRecord>;
 
 const store = createProfileStore<KotobaProgress>("kokugo-kotoba:v1", {}, "entries");
 export const useKotobaProgress = store.use;
+
+export const retireKotoba = (id: string, on: boolean) => store.set(withRetired(store.get(), id, on));
 
 export function recordKotoba(id: string, grade: Grade) {
   const current = store.get();
@@ -45,7 +48,7 @@ export function recordKotoba(id: string, grade: Grade) {
 /** 1回分（10問）：まだ卒業していないものから、なければ全部から */
 export function pickSession(qs: KQuestion[], progress: KotobaProgress, n = 10) {
   const active = qs.filter((q) => isActive(progress[q.id]));
-  return shuffle(active.length ? active : qs).slice(0, n);
+  return shuffle(active.length ? active : qs.filter((q) => notRetired(progress[q.id]))).slice(0, n);
 }
 
 export const reviewQuestions = (progress: KotobaProgress) => QUESTIONS.filter((q) => needsReview(progress[q.id]));

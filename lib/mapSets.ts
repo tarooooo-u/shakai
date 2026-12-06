@@ -1,7 +1,7 @@
 // 白地図ドリル：1枚の地図にいくつも印（山脈の線・火山の▲）を付けて、まとめて答える。
 // ふだんの問題（content/questions）とは別。地名は content/maps/places.csv、セットは sets.csv。
 // 学習記録は「地名 × 答え方」ごと（例: p0004@pick）。同じ地名が別のセットに入っていても記録は1つ。
-import { isActive, isGraduated, type Progress } from "./progress";
+import { isActive, isGraduated, notRetired, type Progress } from "./progress";
 import { KM_PER_DEG, MAP_EXTENTS, planar, type LatLng, type MapVerdict } from "./mapTask";
 import { shuffle, type Style } from "./session";
 
@@ -109,7 +109,7 @@ export type MapRun = {
 export function runTargets(set: MapSet, mode: MapMode, progress: Progress, onlyIds?: string[]) {
   if (onlyIds) return shuffle(onlyIds);
   const active = set.places.filter((id) => isActive(progress[recordKey(id, mode)]));
-  return shuffle(active.length ? active : set.places);
+  return shuffle(active.length ? active : set.places.filter((id) => notRetired(progress[recordKey(id, mode)])));
 }
 
 /** 4択：同じ種類の地名から、なるべく同じセットのものを誤答にする。同じ種類が少なければ同じまとまりから */

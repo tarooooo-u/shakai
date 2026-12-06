@@ -21,7 +21,8 @@ export function GradeMark({ grade }: { grade: Grade }) {
 /** 卒業までの進み具合。まだ解いていない問題には出さない */
 export function StatusBadge({ record }: { record: QuestionRecord | undefined }) {
   const status = statusOf(record);
-  if (!record || status === "new") return null;
+  // 「もう出さない」は、となりの「✓ もう出さない」でわかる
+  if (!record || status === "new" || status === "retired") return null;
   const [text, style] =
     status === "graduated"
       ? ["卒業ずみ", "border-ok/50 text-ok"]
@@ -212,6 +213,23 @@ export function LookingBackNote() {
     <p className="rounded-xl bg-surface-2 px-3 py-2 text-center text-sm font-semibold text-muted">
       ひとつ前の問題を見ているよ（〇△×はそのまま）
     </p>
+  );
+}
+
+/** 「もう出さない」の切り替え（もう絶対に大丈夫な問題を、二度と出さない。一覧からもどせる） */
+export function RetireButton({ on, onClick }: { on: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title={on ? "また出すようにする" : "もう絶対に大丈夫：二度と出さない"}
+      onClick={onClick}
+      className={`flex min-h-10 shrink-0 items-center rounded-xl border px-2.5 text-xs font-bold transition-colors ${
+        on ? "border-ok/60 bg-ok/10 text-ok" : "border-line text-muted hover:border-ok/60 hover:text-ok"
+      }`}
+    >
+      {on ? "✓ もう出さない" : "もう出さない"}
+    </button>
   );
 }
 

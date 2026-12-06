@@ -2,7 +2,7 @@
 
 import { createLocalStore } from "../localStore";
 import { createProfileStore } from "../profiles";
-import type { QuestionRecord } from "../progress";
+import { withRetired, type QuestionRecord } from "../progress";
 import type { Grade } from "../types";
 
 // 国語の学習記録。社会・理科とは別の記録（〇が2回で卒業など、判定は lib/progress.ts の statusOf を使う）。
@@ -17,6 +17,8 @@ export type KokugoProgress = Record<string, KokugoRecord>;
 const store = createProfileStore<KokugoProgress>("kokugo-progress:v1", {}, "entries");
 
 export const useKokugoProgress = store.use;
+
+export const retireKokugo = (id: string, on: boolean) => store.set(withRetired(store.get(), id, on));
 
 export function recordKokugo(id: string, grade: Grade, kata: boolean) {
   const current = store.get();

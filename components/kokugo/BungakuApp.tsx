@@ -1,11 +1,11 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AUTHORS,
   ERAS,
   KIND_LABEL,
+  QUESTION_BY_ID,
   SETS,
   WORKS,
   WORK_BY_ID,
@@ -14,6 +14,7 @@ import {
   pickSession,
   questionsOf,
   recordBungaku,
+  retireBungaku,
   reviewQuestions,
   titleOf,
   useBungakuProgress,
@@ -22,119 +23,73 @@ import {
   type BungakuProgress,
   type Work,
 } from "@/lib/kokugo/bungaku";
-import { leaveProfile, useCurrentProfile, useHydrated, type Profile } from "@/lib/profiles";
 import { isGraduated, needsReview } from "@/lib/progress";
-import { useAppBoot, useRememberSubject } from "@/lib/subjects";
 import type { Grade } from "@/lib/types";
-import { ProfileBadge } from "../ProfileGate";
-import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { BarButton, BottomBar, GradeMark, Section } from "../ui";
+import ChoiceQuiz, { type ChoiceItem } from "./ChoiceQuiz";
 
-type Page = "home" | "list";
-type Run = { kind: "quiz"; qs: BQuestion[] } | { kind: "result"; qs: BQuestion[]; grades: Record<string, Grade> } | null;
+type Run = { kind: "quiz"; qs: BQuestion[]; items: ChoiceItem[] } | { kind: "result"; qs: BQuestion[]; grades: Record<string, Grade> } | null;
+
+const toItem = (q: BQuestion): ChoiceItem => ({
+  id: q.id,
+  tag: KIND_LABEL[q.kind],
+  ask: q.ask,
+  choices: choicesOf(q),
+  isCorrect: (c) => isCorrect(q, c),
+  explain: <Explain q={q} />,
+});
 
 /**
- * 国語・文学史ドリル（/kokugo/bungakushi）。作品と作家の表から4択を作って解く。
+ * 国語・文学史（作品と作家の表から4択を作って解く）。国語の画面（KokugoApp）の中で出す。
  * 過去問ではなく、自作の説明文だけを使う（content/kokugo/bungaku/*.csv）。
+ * view … home＝解く、list＝一覧。start … 開いてすぐ解く問題 id（ダッシュボード・☆の一覧から）
  */
-export default function BungakuApp() {
-  const hydrated = useHydrated();
-  const profile = useCurrentProfile();
-  useAppBoot();
-  useSubjectGuard("kokugo", profile !== null, hydrated);
-
-  if (!hydrated || !profile) return null;
-  return (
-    <div data-subject="kokugo" className="flex flex-1">
-      <Main key={profile.id} profile={profile} />
-    </div>
-  );
-}
-
-function Main({ profile }: { profile: Profile }) {
-  useRememberSubject("kokugo");
+export default function BungakuSection({
+  view,
+  start,
+  onFocus,
+}: {
+  view: "home" | "list";
+  start?: string[];
+  onFocus: (on: boolean) => void;
+}) {
   const progress = useBungakuProgress();
-  const [page, setPage] = useState<Page>("home");
-  const [run, setRun] = useState<Run>(null);
+  const quizOf = (qs: BQuestion[]): Run => ({ kind: "quiz", qs, items: qs.map(toItem) });
+  const [run, setRun] = useState<Run>(() =>
+    start?.length ? quizOf(start.map((id) => QUESTION_BY_ID.get(id)).filter((q) => q !== undefined)) : null,
+  );
   const [runKey, setRunKey] = useState(0);
+  useEffect(() => onFocus(run?.kind === "quiz"), [run, onFocus]);
 
   const show = (next: Run) => {
     setRun(next);
     window.scrollTo(0, 0);
   };
-  const start = (qs: BQuestion[]) => {
+  const begin = (qs: BQuestion[]) => {
     if (!qs.length) return;
     setRunKey((k) => k + 1);
-    show({ kind: "quiz", qs });
+    show(quizOf(qs));
   };
 
-  const content = (() => {
-    if (run?.kind === "quiz")
-      return <Quiz key={runKey} qs={run.qs} onFinish={(grades) => show({ kind: "result", qs: run.qs, grades })} />;
-    if (run?.kind === "result")
-      return <Result qs={run.qs} grades={run.grades} onRetry={start} onBack={() => show(null)} />;
-    return page === "home" ? <Home progress={progress} onStart={start} /> : <List />;
-  })();
-
-  return (
-    <div className="min-w-0 flex-1">
-      <div className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-2 py-1.5 sm:px-4">
-          <SubjectSwitch
-            subject="kokugo"
-            onHome={() => {
-              setPage("home");
-              show(null);
-            }}
-          />
-          <button
-            type="button"
-            onClick={leaveProfile}
-            aria-label={`${profile.name}（人を切りかえる）`}
-            className="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold hover:bg-surface-2"
-          >
-            <ProfileBadge profile={profile} size="sm" />
-            {profile.name}
-          </button>
-        </div>
-        {!run && (
-          <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2 pb-1.5 sm:px-4">
-            <Link href="/kokugo" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              迷う2択
-            </Link>
-            {(
-              [
-                ["home", "文学史"],
-                ["list", "文学史の一覧"],
-              ] as const
-            ).map(([p, label]) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={page === p}
-                onClick={() => setPage(p)}
-                className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-accent/10 aria-pressed:text-accent"
-              >
-                {label}
-              </button>
-            ))}
-            <Link href="/kokugo/goi" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              語彙
-            </Link>
-            <Link href="/kokugo/kotoba" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              ことば
-            </Link>
-          </nav>
-        )}
-      </div>
-      <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">{content}</main>
-    </div>
-  );
+  if (run?.kind === "quiz")
+    return (
+      <ChoiceQuiz
+        key={runKey}
+        drill="bungaku"
+        items={run.items}
+        progress={progress}
+        record={recordBungaku}
+        retire={retireBungaku}
+        onFinish={(grades) => show(Object.keys(grades).length ? { kind: "result", qs: run.qs, grades } : null)}
+      />
+    );
+  if (run?.kind === "result") return <Result qs={run.qs} grades={run.grades} onRetry={begin} onBack={() => show(null)} />;
+  return view === "home" ? <Home progress={progress} onStart={begin} /> : <List />;
 }
 
 // ───── ホーム ─────
 
-function countOf(qs: BQuestion[], progress: BungakuProgress) {
+export function bungakuCount(qs: BQuestion[], progress: BungakuProgress) {
   let solved = 0;
   let graduated = 0;
   let review = 0;
@@ -178,7 +133,7 @@ function Home({ progress, onStart }: { progress: BungakuProgress; onStart: (qs: 
             {g.ids.map((id) => {
               const set = SETS.find((s) => s.id === id)!;
               const qs = questionsOf(id);
-              const c = countOf(qs, progress);
+              const c = bungakuCount(qs, progress);
               return (
                 <button
                   key={id}
@@ -209,78 +164,6 @@ function Home({ progress, onStart }: { progress: BungakuProgress; onStart: (qs: 
 const eraLabel = (era: string) => (era === "外国" || era.startsWith("昭和") || era === "平成以降" ? era : `${era}時代`);
 
 // ───── 解く ─────
-
-function Quiz({ qs, onFinish }: { qs: BQuestion[]; onFinish: (grades: Record<string, Grade>) => void }) {
-  const [i, setI] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [grades, setGrades] = useState<Record<string, Grade>>({});
-  const q = qs[i];
-  // 選択肢は1回分の最初に決める（もどっても変わらないように）
-  const choices = useMemo(() => qs.map(choicesOf), [qs]);
-
-  const answer = (c: string) => {
-    if (picked !== null) return;
-    setPicked(c);
-    const grade: Grade = isCorrect(q, c) ? "ok" : "ng";
-    recordBungaku(q.id, grade);
-    setGrades((g) => ({ ...g, [q.id]: grade }));
-  };
-  const next = () => {
-    if (i + 1 >= qs.length) {
-      onFinish(grades);
-      return;
-    }
-    setI(i + 1);
-    setPicked(null);
-    window.scrollTo(0, 0);
-  };
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <span className="tabular-nums">
-          {i + 1} / {qs.length}
-        </span>
-        <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-bold">{KIND_LABEL[q.kind]}</span>
-      </div>
-      <p className="text-xl leading-relaxed font-bold">{q.ask}</p>
-      <div className="grid gap-2">
-        {choices[i].map((c, k) => {
-          const right = isCorrect(q, c);
-          const state = picked === null ? "" : right ? "border-ok bg-ok/10" : c === picked ? "border-ng bg-ng/10" : "opacity-50";
-          return (
-            <button
-              key={c}
-              type="button"
-              disabled={picked !== null}
-              onClick={() => answer(c)}
-              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 border-line bg-surface px-4 text-left text-lg font-bold ${state}`}
-            >
-              <span className="w-6 text-base text-muted">{"アイウエ"[k]}</span>
-              <span className="flex-1">{c}</span>
-              {picked !== null && right && <span className="text-ok">〇</span>}
-              {picked !== null && !right && c === picked && <span className="text-ng">×</span>}
-            </button>
-          );
-        })}
-      </div>
-      {picked !== null && <Explain q={q} />}
-      <BottomBar>
-        {picked !== null ? (
-          <BarButton onClick={next}>{i + 1 >= qs.length ? "けっかを見る" : "次へ"}</BarButton>
-        ) : (
-          <button
-            type="button"
-            onClick={() => answer("")}
-            className="min-h-16 w-full rounded-2xl border-2 border-line bg-surface text-base font-bold text-muted"
-          >
-            わからない
-          </button>
-        )}
-      </BottomBar>
-    </div>
-  );
-}
 
 function WorkLine({ w }: { w: Work }) {
   return (

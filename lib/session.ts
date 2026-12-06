@@ -1,4 +1,4 @@
-import { isActive, needsReview, type Progress } from "./progress";
+import { isActive, needsReview, notRetired, type Progress } from "./progress";
 import { CATEGORIES, DIFFICULTIES, inCategory, isExpired, type Category, type Difficulty, type Question } from "./types";
 
 export type Mode = "active" | "unseen" | "review" | "ng" | "all";
@@ -77,6 +77,7 @@ export function matches(filter: Filter, q: Question, progress: Progress) {
     filter.categories.some((c) => inCategory(q, c)) &&
     (filter.units.length === 0 || filter.units.includes(q.unit) || (q.jiji !== undefined && filter.units.includes(q.jiji))) &&
     !isExpired(q) &&
+    notRetired(progress[q.id]) &&
     (filter.kinds.length === 0 || (q.kind !== undefined && filter.kinds.includes(q.kind))) &&
     filter.difficulties.includes(q.difficulty) &&
     (filter.tags.length === 0 || filter.tags.some((t) => q.tags.includes(t))) &&

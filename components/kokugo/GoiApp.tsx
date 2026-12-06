@@ -1,13 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   KINDS,
   KIND_LABEL,
   KIND_TITLE,
   LEVELS,
   LEVEL_LABEL,
+  QUESTION_BY_ID,
   SETS,
   WORDS,
   answerOf,
@@ -16,6 +16,7 @@ import {
   pickSession,
   questionsOf,
   recordGoi,
+  retireGoi,
   reviewQuestions,
   splitExample,
   useGoiProgress,
@@ -23,119 +24,74 @@ import {
   type GoiProgress,
   type Word,
 } from "@/lib/kokugo/goi";
-import { leaveProfile, useCurrentProfile, useHydrated, type Profile } from "@/lib/profiles";
 import { isGraduated, needsReview } from "@/lib/progress";
-import { useAppBoot, useRememberSubject } from "@/lib/subjects";
 import type { Grade } from "@/lib/types";
-import { ProfileBadge } from "../ProfileGate";
-import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { BarButton, BottomBar, GradeMark, Section } from "../ui";
+import ChoiceQuiz, { type ChoiceItem } from "./ChoiceQuiz";
 
-type Page = "home" | "search";
-type Run = { kind: "quiz"; qs: GQuestion[] } | { kind: "result"; qs: GQuestion[]; grades: Record<string, Grade> } | null;
+type Run = { kind: "quiz"; qs: GQuestion[]; items: ChoiceItem[] } | { kind: "result"; qs: GQuestion[]; grades: Record<string, Grade> } | null;
+
+const toItem = (q: GQuestion): ChoiceItem => ({
+  id: q.id,
+  tag: KIND_LABEL[q.kind],
+  ask: <Ask q={q} />,
+  choices: choicesOf(q),
+  isCorrect: (c) => c === answerOf(q),
+  small: q.kind === "imi",
+  explain: <WordCard w={q.word} />,
+});
 
 /**
- * 国語・語彙ドリル（/kokugo/goi）。語の表から「意味を選ぶ」「（　）に入ることばを選ぶ」の4択を作って解く。
+ * 国語・語彙（語の表から「意味を選ぶ」「（　）に入ることばを選ぶ」の4択）。国語の画面（KokugoApp）の中で出す。
  * 語は保護者の語彙リスト（content/kokugo/goi/list.csv）と、物語によく出ることばなどの追加分（extra.csv）。
+ * view … home＝解く、search＝さがす。start … 開いてすぐ解く問題 id（ダッシュボード・☆の一覧から）
  */
-export default function GoiApp() {
-  const hydrated = useHydrated();
-  const profile = useCurrentProfile();
-  useAppBoot();
-  useSubjectGuard("kokugo", profile !== null, hydrated);
-
-  if (!hydrated || !profile) return null;
-  return (
-    <div data-subject="kokugo" className="flex flex-1">
-      <Main key={profile.id} profile={profile} />
-    </div>
-  );
-}
-
-function Main({ profile }: { profile: Profile }) {
-  useRememberSubject("kokugo");
+export default function GoiSection({
+  view,
+  start,
+  onFocus,
+}: {
+  view: "home" | "search";
+  start?: string[];
+  onFocus: (on: boolean) => void;
+}) {
   const progress = useGoiProgress();
-  const [page, setPage] = useState<Page>("home");
-  const [run, setRun] = useState<Run>(null);
+  const quizOf = (qs: GQuestion[]): Run => ({ kind: "quiz", qs, items: qs.map(toItem) });
+  const [run, setRun] = useState<Run>(() =>
+    start?.length ? quizOf(start.map((id) => QUESTION_BY_ID.get(id)).filter((q) => q !== undefined)) : null,
+  );
   const [runKey, setRunKey] = useState(0);
+  useEffect(() => onFocus(run?.kind === "quiz"), [run, onFocus]);
 
   const show = (next: Run) => {
     setRun(next);
     window.scrollTo(0, 0);
   };
-  const start = (qs: GQuestion[]) => {
+  const begin = (qs: GQuestion[]) => {
     if (!qs.length) return;
     setRunKey((k) => k + 1);
-    show({ kind: "quiz", qs });
+    show(quizOf(qs));
   };
 
-  const content = (() => {
-    if (run?.kind === "quiz")
-      return <Quiz key={runKey} qs={run.qs} onFinish={(grades) => show({ kind: "result", qs: run.qs, grades })} />;
-    if (run?.kind === "result")
-      return <Result qs={run.qs} grades={run.grades} onRetry={start} onBack={() => show(null)} />;
-    return page === "home" ? <Home progress={progress} onStart={start} /> : <Search />;
-  })();
-
-  return (
-    <div className="min-w-0 flex-1">
-      <div className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-2 py-1.5 sm:px-4">
-          <SubjectSwitch
-            subject="kokugo"
-            onHome={() => {
-              setPage("home");
-              show(null);
-            }}
-          />
-          <button
-            type="button"
-            onClick={leaveProfile}
-            aria-label={`${profile.name}（人を切りかえる）`}
-            className="flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold hover:bg-surface-2"
-          >
-            <ProfileBadge profile={profile} size="sm" />
-            {profile.name}
-          </button>
-        </div>
-        {!run && (
-          <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2 pb-1.5 sm:px-4">
-            <Link href="/kokugo" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              迷う2択
-            </Link>
-            <Link href="/kokugo/bungakushi" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              文学史
-            </Link>
-            {(
-              [
-                ["home", "語彙"],
-                ["search", "語彙をさがす"],
-              ] as const
-            ).map(([p, label]) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={page === p}
-                onClick={() => setPage(p)}
-                className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-accent/10 aria-pressed:text-accent"
-              >
-                {label}
-              </button>
-            ))}
-            <Link href="/kokugo/kotoba" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
-              ことば
-            </Link>
-          </nav>
-        )}
-      </div>
-      <main className="mx-auto w-full max-w-3xl px-4 py-5 sm:px-6 sm:py-8">{content}</main>
-    </div>
-  );
+  if (run?.kind === "quiz")
+    return (
+      <ChoiceQuiz
+        key={runKey}
+        drill="goi"
+        items={run.items}
+        progress={progress}
+        record={recordGoi}
+        retire={retireGoi}
+        onFinish={(grades) => show(Object.keys(grades).length ? { kind: "result", qs: run.qs, grades } : null)}
+      />
+    );
+  if (run?.kind === "result") return <Result qs={run.qs} grades={run.grades} onRetry={begin} onBack={() => show(null)} />;
+  return view === "home" ? <Home progress={progress} onStart={begin} /> : <Search />;
 }
 
 // ───── ホーム ─────
 
-function countOf(qs: GQuestion[], progress: GoiProgress) {
+export function goiCount(qs: GQuestion[], progress: GoiProgress) {
   let graduated = 0;
   let review = 0;
   for (const q of qs) {
@@ -147,7 +103,7 @@ function countOf(qs: GQuestion[], progress: GoiProgress) {
 }
 
 function Count({ qs, progress }: { qs: GQuestion[]; progress: GoiProgress }) {
-  const c = countOf(qs, progress);
+  const c = goiCount(qs, progress);
   return (
     <span className="block text-xs text-muted">
       {c.total}問・卒業 {c.graduated}
@@ -271,79 +227,6 @@ function Ask({ q }: { q: GQuestion }) {
   );
 }
 
-function Quiz({ qs, onFinish }: { qs: GQuestion[]; onFinish: (grades: Record<string, Grade>) => void }) {
-  const [i, setI] = useState(0);
-  const [picked, setPicked] = useState<string | null>(null);
-  const [grades, setGrades] = useState<Record<string, Grade>>({});
-  const q = qs[i];
-  // 選択肢は1回分の最初に決める（もどっても変わらないように）
-  const choices = useMemo(() => qs.map(choicesOf), [qs]);
-  const answer = answerOf(q);
-
-  const pick = (c: string) => {
-    if (picked !== null) return;
-    setPicked(c);
-    const grade: Grade = c === answer ? "ok" : "ng";
-    recordGoi(q.id, grade);
-    setGrades((g) => ({ ...g, [q.id]: grade }));
-  };
-  const next = () => {
-    if (i + 1 >= qs.length) {
-      onFinish(grades);
-      return;
-    }
-    setI(i + 1);
-    setPicked(null);
-    window.scrollTo(0, 0);
-  };
-
-  return (
-    <div className="space-y-5">
-      <div className="flex items-center gap-2 text-sm text-muted">
-        <span className="tabular-nums">
-          {i + 1} / {qs.length}
-        </span>
-        <span className="rounded-md bg-surface-2 px-2 py-0.5 text-xs font-bold">{KIND_LABEL[q.kind]}</span>
-      </div>
-      <Ask q={q} />
-      <div className="grid gap-2">
-        {choices[i].map((c, k) => {
-          const right = c === answer;
-          const state = picked === null ? "" : right ? "border-ok bg-ok/10" : c === picked ? "border-ng bg-ng/10" : "opacity-50";
-          return (
-            <button
-              key={c}
-              type="button"
-              disabled={picked !== null}
-              onClick={() => pick(c)}
-              className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 border-line bg-surface px-4 py-2 text-left font-bold ${q.kind === "imi" ? "text-base" : "text-lg"} ${state}`}
-            >
-              <span className="w-6 shrink-0 text-base text-muted">{"アイウエ"[k]}</span>
-              <span className="flex-1">{c}</span>
-              {picked !== null && right && <span className="text-ok">〇</span>}
-              {picked !== null && !right && c === picked && <span className="text-ng">×</span>}
-            </button>
-          );
-        })}
-      </div>
-      {picked !== null && <Explain w={q.word} />}
-      <BottomBar>
-        {picked !== null ? (
-          <BarButton onClick={next}>{i + 1 >= qs.length ? "けっかを見る" : "次へ"}</BarButton>
-        ) : (
-          <button
-            type="button"
-            onClick={() => pick("")}
-            className="min-h-16 w-full rounded-2xl border-2 border-line bg-surface text-base font-bold text-muted"
-          >
-            わからない
-          </button>
-        )}
-      </BottomBar>
-    </div>
-  );
-}
-
 function WordCard({ w }: { w: Word }) {
   return (
     <div className="space-y-1">
@@ -369,14 +252,6 @@ function WordCard({ w }: { w: Word }) {
           )}
         </p>
       )}
-    </div>
-  );
-}
-
-function Explain({ w }: { w: Word }) {
-  return (
-    <div className="rounded-2xl border border-line bg-surface p-4">
-      <WordCard w={w} />
     </div>
   );
 }

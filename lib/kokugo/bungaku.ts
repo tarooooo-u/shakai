@@ -4,7 +4,7 @@
 // 4択の問題をその場で作る。記録は「作品id@種類」「作家id@種類」ごと（例 w039@sakusha）。
 import data from "@/data/kokugo/bungaku.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, type QuestionRecord } from "../progress";
+import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -183,6 +183,8 @@ export type BungakuProgress = Record<string, QuestionRecord>;
 const store = createProfileStore<BungakuProgress>("kokugo-bungaku:v1", {}, "entries");
 export const useBungakuProgress = store.use;
 
+export const retireBungaku = (id: string, on: boolean) => store.set(withRetired(store.get(), id, on));
+
 export function recordBungaku(id: string, grade: Grade) {
   const current = store.get();
   const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
@@ -195,7 +197,34 @@ export function recordBungaku(id: string, grade: Grade) {
 /** 1回分（10問）：まだ卒業していないものから、なければ全部から */
 export function pickSession(qs: BQuestion[], progress: BungakuProgress, n = 10) {
   const active = qs.filter((q) => isActive(progress[q.id]));
-  return shuffle(active.length ? active : qs).slice(0, n);
+  return shuffle(active.length ? active : qs.filter((q) => notRetired(progress[q.id]))).slice(0, n);
 }
 
 export const reviewQuestions = (progress: BungakuProgress) => QUESTIONS.filter((q) => needsReview(progress[q.id]));
+
+// ───── 師弟関係の図（content/kokugo/bungaku/lineage.json）─────
+// 社会の「データ」と同じく、名前や説明を赤い紙でかくし、タップでめくる。もう一度タップで ×。
+// 記録は「図id@かくし方」ごとの × の一覧（例 shiki@name）
+
+export type LineageNode = { name: string; rel?: string; desc?: string; children?: LineageNode[] };
+export type LineageGroup = { id: string; title: string; note?: string; roots: LineageNode[] };
+export const LINEAGE = (data as { lineage: LineageGroup[] }).lineage;
+
+export const LINEAGE_MODES = [
+  { id: "name", label: "名前をかくす" },
+  { id: "desc", label: "作品・説明をかくす" },
+] as const;
+export type LineageMode = (typeof LINEAGE_MODES)[number]["id"];
+
+type LineageRecord = { ng: string[]; last: number };
+const lineageStore = createProfileStore<Record<string, LineageRecord>>("kokugo-lineage:v1", {}, "entries");
+export const useLineageProgress = lineageStore.use;
+
+export function setLineageNg(groupId: string, mode: LineageMode, key: string, on: boolean) {
+  const k = `${groupId}@${mode}`;
+  const current = lineageStore.get();
+  const ng = new Set(current[k]?.ng ?? []);
+  if (on) ng.add(key);
+  else ng.delete(key);
+  lineageStore.set({ ...current, [k]: { ng: [...ng], last: Date.now() } });
+}

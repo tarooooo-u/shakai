@@ -3,11 +3,11 @@
 import { useState } from "react";
 import { QUESTION_BY_ID } from "@/data";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
-import type { Progress } from "@/lib/progress";
+import { isRetired, setRetired, type Progress } from "@/lib/progress";
 import { shuffle } from "@/lib/session";
 import { CATEGORIES, CATEGORY_LABEL } from "@/lib/types";
 import RainTempChart from "./RainTempChart";
-import { DifficultyBadge, FavoriteButton, GradeMark, StatusBadge } from "./ui";
+import { DifficultyBadge, FavoriteButton, GradeMark, RetireButton, StatusBadge } from "./ui";
 
 /** 問題と答えの一覧。保護者が口頭で出題したり、お気に入り・間違えた問題を見直したりする用 */
 export default function QuestionList({
@@ -17,6 +17,7 @@ export default function QuestionList({
   onStart,
   onBack,
   emptyMessage = "問題はありません。",
+  retire = false,
 }: {
   title: string;
   ids: string[];
@@ -25,6 +26,8 @@ export default function QuestionList({
   /** 一覧の上に「← もどる」を出す（サイドバーから開いたときは不要） */
   onBack?: () => void;
   emptyMessage?: string;
+  /** 行ごとに「もう出さない」の切りかえを出す（「もう出さない問題」の一覧） */
+  retire?: boolean;
 }) {
   const favorites = useFavorites();
   const [showAll, setShowAll] = useState(true);
@@ -142,6 +145,7 @@ export default function QuestionList({
                             </span>
                           </span>
                         </button>
+                        {retire && <RetireButton on={isRetired(r)} onClick={() => setRetired(q.id, !isRetired(r))} />}
                         <FavoriteButton on={favorites.includes(q.id)} onClick={() => toggleFavorite(q.id)} />
                       </li>
                     );

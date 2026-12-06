@@ -12,8 +12,10 @@ export type QuestionRecord = {
   ng: number;
   /** 〇 が何回続いているか（△・× で 0 にもどる） */
   streak: number;
-  /** 最後に解いた時刻 (ms) */
+  /** 最後に解いた時刻 (ms)。「もう出さない」を切りかえたときも更新する（同期で新しいほうを残すため） */
   last: number;
+  /** 「もう絶対に大丈夫」：二度と出さない（「もう出さない問題」の一覧からもどせる） */
+  retired?: boolean;
 };
 
 export type Progress = Record<string, QuestionRecord>;
@@ -45,14 +47,29 @@ export function recordGrade(id: string, grade: Grade) {
   });
 }
 
+/** 「もう出さない」の切りかえ（社会の一問一答の問題 id） */
+export function setRetired(id: string, on: boolean) {
+  store.set(withRetired(store.get(), id, on));
+}
+
+/** 記録の表の、ある問題の「もう出さない」を切りかえた新しい表（国語の各ドリルでも使う） */
+export function withRetired<T extends Record<string, QuestionRecord>>(progress: T, id: string, on: boolean): T {
+  const prev = progress[id] ?? { grade: "ok" as Grade, ok: 0, unsure: 0, ng: 0, streak: 0, last: 0 };
+  return { ...progress, [id]: { ...prev, retired: on, last: Date.now() } };
+}
+
 export function resetProgress() {
   store.set({});
 }
 
-/** 最後の評価が △ か × のもの */
+/** 最後の評価が △ か × のもの（「もう出さない」にしたものはのぞく） */
 export function needsReview(record: QuestionRecord | undefined) {
-  return record !== undefined && record.grade !== "ok";
+  return record !== undefined && record.grade !== "ok" && !record.retired;
 }
+
+/** 「もう出さない」にしたもの。どの出し方（全部・まだ・× だけ…）でも出さない */
+export const isRetired = (record: QuestionRecord | undefined) => record?.retired === true;
+export const notRetired = (record: QuestionRecord | undefined) => !isRetired(record);
 
 // ───── 卒業 ─────
 // 〇 が2回続いたら「卒業」。ふだんの出題からは外す。
@@ -64,23 +81,29 @@ const DAY = 24 * 60 * 60 * 1000;
 /** 卒業してから（前の確認から）何日後に確認で出すか。streak 2, 3, 4以上 */
 const CHECK_AFTER_DAYS = [14, 30, 60];
 
-export type Status = "new" | "learning" | "graduated" | "check";
+export type Status = "new" | "learning" | "graduated" | "check" | "retired";
 
 export const STATUS_LABEL: Record<Status, string> = {
   new: "まだ",
   learning: "練習中",
   graduated: "卒業",
   check: "確認の時期",
+  retired: "もう出さない",
 };
 
 export function statusOf(record: QuestionRecord | undefined, now = Date.now()): Status {
   if (!record) return "new";
+  if (record.retired) return "retired";
   if (record.streak < GRADUATE_STREAK) return "learning";
   const days = CHECK_AFTER_DAYS[Math.min(record.streak - GRADUATE_STREAK, CHECK_AFTER_DAYS.length - 1)];
   return now - record.last >= days * DAY ? "check" : "graduated";
 }
 
-export const isGraduated = (record: QuestionRecord | undefined) => statusOf(record) === "graduated";
+/** 卒業（「もう出さない」もふくめる。卒業の数・ふだんの出題から外すのに使う） */
+export const isGraduated = (record: QuestionRecord | undefined) => {
+  const s = statusOf(record);
+  return s === "graduated" || s === "retired";
+};
 
 /** ふだんの出題に入るもの：まだ・練習中・確認の時期 */
 export const isActive = (record: QuestionRecord | undefined) => !isGraduated(record);

@@ -97,6 +97,28 @@ for (const { r, line } of read("works.csv")) {
 for (const a of authors) if (a.works.length === 0 && !["俳句", "短歌", "和歌", "詩", "児童文学"].includes(a.field) && a.era !== "外国")
   warnings.push(`authors.csv（${a.name}）: 作品が1つもない（「作家→作品」の問題が作れない）`);
 
+// ───── 師弟関係の図（lineage.json）─────
+const lineage = JSON.parse(readFileSync(join(DIR, "lineage.json"), "utf8").replace(/^﻿/, "")).groups;
+const groupIds = new Set();
+for (const g of lineage) {
+  const err = (m) => errors.push(`lineage.json（${g.title || g.id}）: ${m}`);
+  if (!/^[a-z0-9-]+$/.test(g.id ?? "")) err("id は英小文字・数字・- で書く（記録のキー）");
+  if (groupIds.has(g.id)) err(`id ${g.id} が重複`);
+  groupIds.add(g.id);
+  if (!g.title) err("title が空");
+  if (!Array.isArray(g.roots) || g.roots.length === 0) err("roots が空");
+  const names = new Set();
+  const walk = (n, depth) => {
+    if (!n.name) err("name が空の人がいる");
+    if (names.has(n.name)) err(`「${n.name}」が2回出てくる`);
+    names.add(n.name);
+    if (depth > 0 && n.rel === undefined) err(`「${n.name}」に rel（上の人との関係）がない`);
+    if (n.desc && n.name && n.desc.includes(n.name)) err(`「${n.name}」の desc に名前が入っている`);
+    for (const c of n.children ?? []) walk(c, depth + 1);
+  };
+  for (const r of g.roots ?? []) walk(r, 0);
+}
+
 for (const w of warnings) console.warn(`注意: ${w}`);
 if (errors.length) {
   for (const e of errors) console.error(`エラー: ${e}`);
@@ -104,5 +126,5 @@ if (errors.length) {
   process.exit(1);
 }
 mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, JSON.stringify({ works, authors }) + "\n");
-console.log(`文学史：作品 ${works.length}・作家 ${authors.length} → data/kokugo/bungaku.generated.json`);
+writeFileSync(OUT, JSON.stringify({ works, authors, lineage }) + "\n");
+console.log(`文学史：作品 ${works.length}・作家 ${authors.length}・師弟の図 ${lineage.length} → data/kokugo/bungaku.generated.json`);

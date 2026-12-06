@@ -82,8 +82,21 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith(".json")).sort()) {
       if (r.values?.length !== s.series?.length) err(`「${r.label}」の values の数が series（${s.series?.length}）とちがいます`);
       const total = r.values.reduce((a, b) => a + b, 0);
       if (!(total > 0)) err(`「${r.label}」の合計が0です`);
-      return { label: r.label, percents: r.values.map((v) => Math.round((v / total) * 1000) / 10) };
+      return { label: r.label, percents: r.values.map((v) => Math.round((v / total) * 1000) / 10), total };
     });
+    out.valueUnit = s.valueUnit ?? "";
+    // 帯グラフ問題（グラフを見て、どの行か答える）。notes は行ごとの見分け方（答えのあとに出す。自作の文）
+    if (s.quiz) {
+      const labels = out.rows.map((r) => r.label);
+      const q = s.quiz;
+      if (!q.title) err("quiz.title がありません");
+      for (const l of [...(q.exclude ?? []), ...(q.reference ? [q.reference] : [])]) if (!labels.includes(l)) err(`quiz の「${l}」が rows にありません`);
+      const asked = labels.filter((l) => !(q.exclude ?? []).includes(l) && l !== q.reference);
+      if (asked.length < 4) err("quiz で出す行が4つより少ない（4択にできない）");
+      for (const l of asked) if (!q.notes?.[l]) err(`quiz.notes に「${l}」の見分け方がありません`);
+      for (const l of Object.keys(q.notes ?? {})) if (!asked.includes(l)) err(`quiz.notes の「${l}」は出す行にありません`);
+      out.quiz = { title: q.title, ask: q.ask ?? "この帯グラフは、どれのものか。", reference: q.reference ?? null, totalUnit: q.totalUnit ?? null, totalScale: q.totalScale ?? 1, asked, notes: q.notes };
+    }
   } else if (s.kind === "lines") {
     const years = s.years ?? [];
     if (!years.length || years.some((y, i) => !Number.isInteger(y) || (i > 0 && y <= years[i - 1]))) err("years は小さい順の年（整数）で書く");
