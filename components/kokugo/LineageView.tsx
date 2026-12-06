@@ -69,11 +69,22 @@ function Person({ n }: { n: LineageNode }) {
         )}
       </div>
       {n.children && n.children.length > 0 && (
-        <ul className="ml-5 space-y-3 border-l-2 border-accent/40 pl-5">
-          {n.children.map((c) => (
+        <ul className="ml-5 space-y-3 pl-5">
+          {n.children.map((c, i) => (
             <li key={c.name} className="relative">
-              {/* 縦の線から箱へのびる横の線 */}
-              <span aria-hidden="true" className="absolute top-6 -left-5 w-5 border-t-2 border-accent/40" />
+              {/*
+                ┣ ┗ の線。縦の線は上の人の箱から、最後の弟子のところで止める（下の別の人とつながって見えないように）。
+                上は li どうしのすき間（space-y-3）・上の箱とのすき間（space-y-2）までのばす
+              */}
+              <span
+                aria-hidden="true"
+                className="absolute -left-5 border-l-2 border-accent/40"
+                style={{
+                  top: i === 0 ? "-0.5rem" : "-0.75rem",
+                  ...(i === n.children!.length - 1 ? { height: i === 0 ? "3.25rem" : "3.5rem" } : { bottom: 0 }),
+                }}
+              />
+              <span aria-hidden="true" className="absolute top-11 -left-5 w-5 border-t-2 border-accent/40" />
               {c.rel && <span className="mb-1 inline-block rounded-full bg-accent/12 px-2 py-0.5 text-xs font-bold text-accent">{c.rel}</span>}
               <Person n={c} />
             </li>
@@ -99,7 +110,7 @@ function Group({ g, field, onlyNg }: { g: LineageGroup; field: LineageMode; only
       <div className="space-y-3 rounded-2xl border border-line bg-surface-2/50 p-4">
         {g.note && <p className="text-sm leading-relaxed text-muted">{g.note}</p>}
         <LineageCtx.Provider value={{ field, onlyNg, revealed, ng, tap }}>
-          <div className="space-y-4 overflow-x-auto">
+          <div className="space-y-8 overflow-x-auto">
             {g.roots.map((r) => (
               <Person key={r.name} n={r} />
             ))}
