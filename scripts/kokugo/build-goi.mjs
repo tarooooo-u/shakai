@@ -60,8 +60,15 @@ for (const [file, idRe, idForm] of [["list.csv", /^g\d{4}$/, "g0001"], ["extra.c
     if (!KINDS.includes(kind)) err(`種類は ${KINDS.join(" / ")} のどれか`);
     const set = r["セット"];
     if (!SETS.includes(set)) err(`セットは 空 / ${SETS.filter(Boolean).join(" / ")} のどれか`);
-    const mean = r["意味"];
+    let mean = r["意味"];
     if (!mean) err("意味が空");
+    // 意味の最後の（「一抹の不安」の形で使う）のような使い方の注意は、選択肢から外して解説にだけ出す
+    let use = "";
+    const tail = mean.match(/（[^（）]*）$/);
+    if (tail && mean.length > tail[0].length) {
+      use = tail[0].slice(1, -1);
+      mean = mean.slice(0, -tail[0].length);
+    }
     if (word && mean.includes(word)) selfInMeaning++;
     // 用例は、語の入るところを ● にした文か、〔 〕でかこんだ文（〔気をもん〕だ のように、文の中での形を書く）。
     // 語の入るところが1つのときだけ「用例に入る語」の問題を出す
@@ -79,6 +86,7 @@ for (const [file, idRe, idForm] of [["list.csv", /^g\d{4}$/, "g0001"], ["extra.c
     // ● だけのときは、形の変わらない語で長さが同じなら、そのまま入るとみなす
     if (!form && runs.length === 1 && runs[0].length === word.length && !["動", "形", "慣用句"].includes(shape)) form = word;
     const w = { id: r.id, word, level, kind, shape, mean, ex: runs.length === 1 ? ex : "" };
+    if (use) w.use = use;
     if (form) w.form = form;
     if (set) w.set = set;
     if (r["確認"]) w.checked = r["確認"];

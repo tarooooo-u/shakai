@@ -350,7 +350,10 @@ function WordCard({ w }: { w: Word }) {
           {KIND_TITLE[w.kind]}・{LEVEL_LABEL[w.level]}
         </span>
       </p>
-      <p className="text-sm leading-relaxed">{w.mean}</p>
+      <p className="text-sm leading-relaxed">
+        {w.mean}
+        {w.use && <span className="text-muted">（{w.use}）</span>}
+      </p>
       {w.ex && (
         <p className="text-sm leading-relaxed text-muted">
           例）
