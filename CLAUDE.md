@@ -9,6 +9,10 @@
   - 社会のコードは今まで通り `components/`・`lib/`・`content/`・`scripts/` の直下。理科は各フォルダの `rika/`（`components/rika/`・`lib/rika/`・`content/rika/`・`data/rika/`・`scripts/rika/`）。理科から社会の部品・データを読まない
   - 理科の記録の名前には `rika-` をつける（`rika-progress:v1`）。社会の記録の名前（`progress:v2` など）は変えない
   - 理科は生物401問・地学254問・化学104問。写真問題（タグ「写真」）289問はサイドバーの「テーマ → 写真・絵で答える」に分野をまたいで集まる。データシート（赤シート式の表）27枚は `content/rika/sheets/`（`components/rika/RikaSheets.tsx`）。単元を押すとカードか4択で解く（`components/rika/RikaQuiz.tsx`。社会の Quiz とは別）。問題・写真の書式は `content/rika/README.md`（写真は `npm run rika:images`）
+- 国語（`/kokugo`）は入試の選択肢問題の「迷う2択」（正解とわなだけを出し、①どっち？②わなのおかしいところをタップ③決め手の型）。型（7つ）は `lib/kokugo/rules.ts`、コードは `components/kokugo/`・`lib/kokugo/`・`scripts/kokugo/`、記録は `kokugo-progress:v1`
+  - **過去問の本文・選択肢は git に入れない**。下書き `private/kokugo/draft/<学校>-<年>-<回>.json`（`python -I scripts/kokugo/pdf-draft.py <PDF> <出力>`。文字の取れる PDF のみ）と、正解・わな・ダメな部分・型・解説 `private/kokugo/<学校>/<年>-<回>.json`（手で書く）から `npm run kokugo` が `public/api/kokugo/`（手元用・git 管理外）と `private/kokugo/upload.sql` を作る
+  - 本番は `functions/api/kokugo/[file].ts` が D1 の `private_files` 表から返す（ログインした人だけ）。本番へ入れるのは `npm run kokugo:upload`（D1 へ書くので、保護者に確認してから）
+  - 問題を足すときは、解答を見る前に解いてから正解と照らし、わな＝いちばん迷う不正解を選ぶ。「適当でないもの」「二つ選び」は入れない。解説は自作の短い文
 - 画面は静的書き出し → Cloudflare Pages。サイト全体を Cloudflare Access（Zero Trust）で守り、許可したメールの人だけが開ける
 - 学習記録（`lib/progress.ts` など）は端末の localStorage に書き、`lib/sync.ts` がサーバー（Pages Functions `functions/api/sync.ts` ＋ D1）にも保存する
   - サーバーでは Access でログインしたメールの下に記録を置く。問題ごとに更新時刻の新しいほうを残す。サーバーから取ってきても端末の記録は消さない

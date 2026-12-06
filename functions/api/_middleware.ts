@@ -9,6 +9,8 @@ export type Env = {
   ACCESS_AUD: string;
   /** ローカルで試すときだけ（.dev.vars）。localhost 以外では使わない */
   DEV_USER_EMAIL?: string;
+  /** 静的ファイル（out/）。functions/api/kokugo で、D1 に無いときの手元用 */
+  ASSETS?: Fetcher;
 };
 
 export type Data = { email: string };
