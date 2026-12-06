@@ -75,7 +75,7 @@ def parse_questions(qs):
     for m in re.finditer(rf"問({NUM})(?={Q_HEAD})(.*?)(?=問{NUM}{Q_HEAD}|$)", qs, re.S):
         chunk = re.sub(r"線(\d+|[ａ-ｚＡ-Ｚ])部", r"線部\1", m.group(2))
         # 選択肢が行の途中から始まっていることもある（前の選択肢の「。」の直後）
-        chunk = re.sub(r"。([イウエオ])　", lambda x: "。" + NL + x.group(1) + "　", chunk)
+        chunk = re.sub(r"。([アイウエオ])　", lambda x: "。" + NL + x.group(1) + "　", chunk)
         opts, cur, ask = {}, None, []
         for line in (x.strip("　 ") for x in chunk.split(NL)):
             nxt = "アイウエオ"[len(opts)] if len(opts) < 5 else None

@@ -339,18 +339,21 @@ function Excerpt({ part, q, onOpen }: { part: KokugoPart; q: KokugoQuestion; onO
   if (span) {
     const BEFORE = 140;
     const AFTER = 80;
+    // 会話の多い物語では1行が短いので、段落をまたいで前後を出す。切れ目は段落の頭（なければ文の頭）にそろえる
     let from = Math.max(0, span[0] - BEFORE);
-    const para = text.lastIndexOf("\n", span[0] - 1);
-    if (para >= from) from = para + 1;
-    else {
+    if (from > 0) {
+      const para = text.indexOf("\n", from);
       const sent = text.indexOf("。", from);
-      if (sent >= 0 && sent < span[0]) from = sent + 1;
+      if (para >= 0 && para < span[0]) from = para + 1;
+      else if (sent >= 0 && sent < span[0]) from = sent + 1;
     }
     let to = Math.min(text.length, span[1] + AFTER);
-    const end = text.indexOf("。", span[1]);
-    if (end >= 0 && end < to) to = end + 1;
-    const nl = text.indexOf("\n", span[1]);
-    if (nl >= 0 && nl < to) to = nl;
+    if (to < text.length) {
+      const para = text.lastIndexOf("\n", to);
+      const sent = text.lastIndexOf("。", to);
+      if (para > span[1]) to = para;
+      else if (sent >= span[1]) to = sent + 1;
+    }
     body = (
       <p className="whitespace-pre-wrap text-base leading-loose">
         {from > 0 && <span className="text-muted">…</span>}
