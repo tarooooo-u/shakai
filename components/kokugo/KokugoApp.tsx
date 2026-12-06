@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { loadItems, useKokugoIndex } from "@/lib/kokugo/data";
 import { kokugoSettingStore, useKokugoProgress, type KokugoProgress } from "@/lib/kokugo/progress";
@@ -126,6 +127,9 @@ function Main({ profile }: { profile: Profile }) {
                 {label}
               </button>
             ))}
+            <Link href="/kokugo/bungakushi" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-muted">
+              文学史
+            </Link>
           </nav>
         )}
       </div>

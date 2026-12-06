@@ -66,3 +66,4 @@ next-env.d.ts
 # Cloudflare (wrangler)
 /.wrangler/
 .dev.vars
+/data/kokugo/*.generated.json
