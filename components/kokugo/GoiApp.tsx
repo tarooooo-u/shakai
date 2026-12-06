@@ -122,6 +122,9 @@ function Main({ profile }: { profile: Profile }) {
                 {label}
               </button>
             ))}
+            <Link href="/kokugo/kotoba" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
+              ことば
+            </Link>
           </nav>
         )}
       </div>

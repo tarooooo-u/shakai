@@ -15,6 +15,8 @@
   - 問題を足すときは、解答を見る前に解いてから正解と照らし、わな＝いちばん迷う不正解を選ぶ。「適当でないもの」「二つ選び」は入れない。解説は自作の短い文
   - 語彙（`/kokugo/goi`、渋幕対策とは別）：`content/kokugo/goi/list.csv`（保護者の語彙リスト Excel から `python -I scripts/kokugo/goi-import.py <xlsx>` で取りこむ。まだない語だけ足し、直した行は書きかえない）と `extra.csv`（物語のことば・まちがえやすい意味の追加分）。用例は語の入るところを ● にするか、文の中の形を 〔気をもん〕だ のように書く。記録は `kokugo-goi:v1`（「語id@imi／bun」）
   - 文学史（`/kokugo/bungakushi`）：`content/kokugo/bungaku/works.csv`・`authors.csv`。記録は `kokugo-bungaku:v1`
+  - ことば知識（`/kokugo/kotoba`）：同じ漢字・同じ意味（kanji）・表現技法（hyogen）・俳句と短歌（haiku）・慣用句とことわざの□（kanyo）の4択。`content/kokugo/kotoba/questions.csv`（id `c001`〜。答え＋誤答3つ＋解説、すべて自作）。記録は `kokugo-kotoba:v1`
+    - 季語は昔のこよみの季節（七夕・朝顔は秋）。誤答に正解とも言えるもの（「〜のように白いはだ」に体言止め など）を入れない
 - 画面は静的書き出し → Cloudflare Pages。サイト全体を Cloudflare Access（Zero Trust）で守り、許可したメールの人だけが開ける
 - 学習記録（`lib/progress.ts` など）は端末の localStorage に書き、`lib/sync.ts` がサーバー（Pages Functions `functions/api/sync.ts` ＋ D1）にも保存する
   - サーバーでは Access でログインしたメールの下に記録を置く。問題ごとに更新時刻の新しいほうを残す。サーバーから取ってきても端末の記録は消さない

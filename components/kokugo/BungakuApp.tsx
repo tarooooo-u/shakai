@@ -98,8 +98,8 @@ function Main({ profile }: { profile: Profile }) {
           </button>
         </div>
         {!run && (
-          <nav className="mx-auto flex max-w-3xl gap-1 px-2 pb-1.5 sm:px-4">
-            <Link href="/kokugo" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-muted">
+          <nav className="mx-auto flex max-w-3xl gap-1 overflow-x-auto px-2 pb-1.5 sm:px-4">
+            <Link href="/kokugo" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
               迷う2択
             </Link>
             {(
@@ -113,13 +113,16 @@ function Main({ profile }: { profile: Profile }) {
                 type="button"
                 aria-pressed={page === p}
                 onClick={() => setPage(p)}
-                className="min-h-9 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-accent/10 aria-pressed:text-accent"
+                className="min-h-9 shrink-0 rounded-lg px-3 text-sm font-bold text-muted aria-pressed:bg-accent/10 aria-pressed:text-accent"
               >
                 {label}
               </button>
             ))}
-            <Link href="/kokugo/goi" className="flex min-h-9 items-center rounded-lg px-3 text-sm font-bold text-muted">
+            <Link href="/kokugo/goi" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
               語彙
+            </Link>
+            <Link href="/kokugo/kotoba" className="flex min-h-9 shrink-0 items-center rounded-lg px-3 text-sm font-bold text-muted">
+              ことば
             </Link>
           </nav>
         )}
