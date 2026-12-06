@@ -95,7 +95,7 @@ for (const file of readdirSync(DIR).filter((f) => f.endsWith(".json")).sort()) {
       if (asked.length < 4) err("quiz で出す行が4つより少ない（4択にできない）");
       for (const l of asked) if (!q.notes?.[l]) err(`quiz.notes に「${l}」の見分け方がありません`);
       for (const l of Object.keys(q.notes ?? {})) if (!asked.includes(l)) err(`quiz.notes の「${l}」は出す行にありません`);
-      out.quiz = { title: q.title, ask: q.ask ?? "この帯グラフは、どれのものか。", reference: q.reference ?? null, totalUnit: q.totalUnit ?? null, totalScale: q.totalScale ?? 1, asked, notes: q.notes };
+      out.quiz = { title: q.title, ask: q.ask ?? "この帯グラフは、どれのものか。", reference: q.reference ?? null, totalUnit: q.totalUnit ?? null, totalLabel: q.totalLabel ?? "合計", totalScale: q.totalScale ?? 1, asked, notes: q.notes };
     }
   } else if (s.kind === "lines") {
     const years = s.years ?? [];

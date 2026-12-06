@@ -37,6 +37,8 @@ export type BarQuizSpec = {
   ask: string;
   reference: string | null;
   totalUnit: string | null;
+  /** 合計の名前（出荷額・発電量など） */
+  totalLabel: string;
   totalScale: number;
   asked: string[];
   notes: Record<string, string>;

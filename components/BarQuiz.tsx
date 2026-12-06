@@ -54,7 +54,7 @@ export default function BarQuiz({ sheet, run, onFinish }: { sheet: BarSheet; run
   const ref = quiz.reference ? sheet.rows.find((r) => r.label === quiz.reference) : undefined;
   const choices = run.choices[key];
   const last = index + 1 >= run.targets.length;
-  const total = (t: number) => `${(t * quiz.totalScale).toFixed(1)}${quiz.totalUnit}`;
+  const total = (t: number) => `${(Math.round(t * quiz.totalScale * 10) / 10).toLocaleString()}${quiz.totalUnit}`;
 
   const pick = useCallback(
     (c: string) => {
@@ -125,7 +125,7 @@ export default function BarQuiz({ sheet, run, onFinish }: { sheet: BarSheet; run
           {ref && <Band label={ref.label} percents={ref.percents} />}
           {quiz.totalUnit && (
             <p className="text-sm text-muted">
-              出荷額：？は {total(row.total)}
+              {quiz.totalLabel}：？は {total(row.total)}
               {ref && `（${ref.label} ${total(ref.total)}）`}
             </p>
           )}
