@@ -206,7 +206,7 @@ export const reviewQuestions = (progress: BungakuProgress) => QUESTIONS.filter((
 // 社会の「データ」と同じく、名前や説明を赤い紙でかくし、タップでめくる。もう一度タップで ×。
 // 記録は「図id@かくし方」ごとの × の一覧（例 shiki@name）
 
-export type LineageNode = { name: string; rel?: string; desc?: string; children?: LineageNode[] };
+export type LineageNode = { name: string; /** 生年〜没年（西暦） */ years: string; rel?: string; desc?: string; children?: LineageNode[] };
 export type LineageGroup = { id: string; title: string; note?: string; roots: LineageNode[] };
 export const LINEAGE = (data as { lineage: LineageGroup[] }).lineage;
 

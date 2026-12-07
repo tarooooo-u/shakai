@@ -59,9 +59,12 @@ function Person({ n }: { n: LineageNode }) {
   return (
     <div className="space-y-2">
       <div className="inline-flex max-w-full flex-col items-start gap-1 rounded-xl border-2 border-accent/40 bg-surface px-3 py-2">
-        <Hide k={n.name} field="name" className="inline-block px-1 text-lg font-bold">
-          {n.name}
-        </Hide>
+        <span className="flex flex-wrap items-baseline gap-x-1">
+          <Hide k={n.name} field="name" className="inline-block px-1 text-lg font-bold">
+            {n.name}
+          </Hide>
+          <span className="text-xs tabular-nums text-muted">{n.years}</span>
+        </span>
         {n.desc && (
           <Hide k={`${n.name}.desc`} field="desc" className="inline-block px-1 text-sm leading-snug text-muted">
             {n.desc}

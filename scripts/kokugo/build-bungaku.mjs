@@ -112,6 +112,7 @@ for (const g of lineage) {
     if (!n.name) err("name が空の人がいる");
     if (names.has(n.name)) err(`「${n.name}」が2回出てくる`);
     names.add(n.name);
+    if (!/^\d{3,4}〜\d{3,4}$/.test(n.years ?? "")) err(`「${n.name}」の years（生年〜没年。例 1867〜1916）がない・形がちがう`);
     if (depth > 0 && n.rel === undefined) err(`「${n.name}」に rel（上の人との関係）がない`);
     if (n.desc && n.name && n.desc.includes(n.name)) err(`「${n.name}」の desc に名前が入っている`);
     for (const c of n.children ?? []) walk(c, depth + 1);
