@@ -117,7 +117,8 @@ for (const school of readdirSync(SRC)) {
         // 設問文から取れないとき（「〜」が抜けた等）は、問題データに line を書く
         const line = p.line ?? lineOf(dq.ask);
         const span = locate(dp.text, line);
-        if (!span) warnings.push(`${at}: 傍線の文が本文で見つかりません（${line.slice(0, 20) || "設問文に「」なし"}）`);
+        // 傍線のない設問（本文全体について聞くもの）は、見つからなくてよい
+        if (!span && (line || dq.ask.includes("線部"))) warnings.push(`${at}: 傍線の文が本文で見つかりません（${line.slice(0, 20) || "設問文に「」なし"}）`);
         questions.push({
           id: `${id}-${dp.no}-${qn}`,
           q: qn,
