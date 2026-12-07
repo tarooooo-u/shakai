@@ -5,7 +5,7 @@ import { LEVEL_LABEL, type ZukeiCard, type ZukeiUnit } from "@/lib/sansu/data";
 import { recordSansu, retireSansu, useSansuProgress } from "@/lib/sansu/progress";
 import { isRetired } from "@/lib/progress";
 import type { Grade } from "@/lib/types";
-import { BarButton, BottomBar, RetireButton, StatusBadge } from "../ui";
+import { BarButton, BottomBar, GradeMark, RetireButton, StatusBadge } from "../ui";
 
 /** 算数マスターの md から作った HTML（問題・解き方）。画像は横いっぱい */
 export function CardHtml({ html, className = "" }: { html: string; className?: string }) {
@@ -38,21 +38,27 @@ export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCar
   const [i, setI] = useState(0);
   const [shown, setShown] = useState(false);
   const [grades, setGrades] = useState<Record<string, Grade>>({});
+  const [graded, setGraded] = useState<Grade | null>(null);
   const card = cards[i];
   const unit = units.find((u) => u.id === card.unit);
   const entrance = (name: string) => unit?.entrances.find((e) => e.name === name);
   const retired = isRetired(progress[card.id]);
 
+  const last = i + 1 >= cards.length;
+
+  // 〇△× をつけてもその問題にとどまり、解き方を読み終えたら「次へ」で進む
   const grade = (g: Grade) => {
     recordSansu(card.id, g);
-    const next = { ...grades, [card.id]: g };
-    setGrades(next);
-    if (i + 1 >= cards.length) onFinish(next);
-    else {
-      setI(i + 1);
-      setShown(false);
-      window.scrollTo(0, 0);
-    }
+    setGrades({ ...grades, [card.id]: g });
+    setGraded(g);
+  };
+
+  const next = () => {
+    if (last) return onFinish(grades);
+    setI(i + 1);
+    setShown(false);
+    setGraded(null);
+    window.scrollTo(0, 0);
   };
 
   return (
@@ -143,22 +149,33 @@ export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCar
           </div>
           <BottomBar className="space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-muted">自分の答えはどうだった？</span>
+              {graded ? (
+                <span className="text-sm text-muted">
+                  自分の答え：
+                  <GradeMark grade={graded} /> <span className="font-bold">{GRADES.find((x) => x.g === graded)?.label}</span>
+                </span>
+              ) : (
+                <span className="text-sm text-muted">自分の答えはどうだった？</span>
+              )}
               <RetireButton on={retired} onClick={() => retireSansu(card.id, !retired)} />
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
-              {GRADES.map(({ g, mark, label, style }) => (
-                <button
-                  key={g}
-                  type="button"
-                  onClick={() => grade(g)}
-                  className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 bg-surface transition-colors sm:flex-row sm:gap-2 ${style}`}
-                >
-                  <span className="text-3xl leading-none font-bold">{mark}</span>
-                  <span className="text-xs font-semibold sm:text-sm">{label}</span>
-                </button>
-              ))}
-            </div>
+            {graded ? (
+              <BarButton onClick={next}>{last ? "けっかを見る" : "次へ"}</BarButton>
+            ) : (
+              <div className="grid grid-cols-3 gap-2.5">
+                {GRADES.map(({ g, mark, label, style }) => (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => grade(g)}
+                    className={`flex min-h-16 flex-col items-center justify-center rounded-2xl border-2 bg-surface transition-colors sm:flex-row sm:gap-2 ${style}`}
+                  >
+                    <span className="text-3xl leading-none font-bold">{mark}</span>
+                    <span className="text-xs font-semibold sm:text-sm">{label}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </BottomBar>
         </>
       )}
