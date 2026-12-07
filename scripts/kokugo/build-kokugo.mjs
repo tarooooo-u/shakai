@@ -21,9 +21,9 @@ const OUT = join(ROOT, "public", "api", "kokugo");
 
 // lib/kokugo/rules.ts の RULE_IDS と同じ
 const RULE_IDS = ["matome", "dankai", "zenbu", "zure", "tsuyosa", "jiku", "shin"];
-const SCHOOLS = { kaijo: "海城", shibumaku: "渋幕" };
-// 1年に1回しか試験がない学校は「2026年」とだけ出す（海城は「2026年 ①」）
-const ONE_ROUND = new Set(["shibumaku"]);
+const SCHOOLS = { kaisei: "開成", kaijo: "海城", shibumaku: "渋幕" };
+// 1年に1回しか試験がない学校（開成・渋幕）は「2026年」とだけ出す（海城は「2026年 ①」）
+const ONE_ROUND = new Set(["kaisei", "shibumaku"]);
 const ROUND = ["", "①", "②"];
 const KANSUJI = ["", "一", "二", "三"];
 

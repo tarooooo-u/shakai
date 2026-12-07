@@ -300,7 +300,7 @@ function Dashboard({
                 <Row
                   key={s.id}
                   label={s.name}
-                  sub={`${s.tests.length}回分`}
+                  sub={`${s.tests.filter((t) => t.parts.length).length}回分`}
                   c={countOf(s.tests.flatMap((t) => t.parts.flatMap((p) => p.ids)), drills.meu)}
                   onClick={() => onNavigate({ kind: "school", id: s.id })}
                 />
@@ -532,7 +532,7 @@ function Home({ index, progress, onNavigate }: { index: KokugoIndex; progress: K
                 <span className="flex-1">
                   <span className="block text-lg font-bold">{s.name}</span>
                   <span className="block text-sm text-muted">
-                    {s.tests.length}回分・{c.total}問　解いた {c.solved}・卒業 {c.graduated}
+                    {s.tests.filter((t) => t.parts.length).length}回分・{c.total}問　解いた {c.solved}・卒業 {c.graduated}
                   </span>
                 </span>
                 <span className="text-accent">›</span>
@@ -594,16 +594,18 @@ function KataStats({ index, progress }: { index: KokugoIndex; progress: KokugoPr
 }
 
 function School({ school, progress, onStart }: { school: KokugoIndex["schools"][number]; progress: KokugoProgress; onStart: (ids: string[]) => void }) {
-  const years = [...new Set(school.tests.map((t) => t.year))];
+  // 記述の問題しかない回（開成 2025 など）は出さない
+  const tests = school.tests.filter((t) => t.parts.length);
+  const years = [...new Set(tests.map((t) => t.year))];
   // 年に1回しか試験がない学校（渋幕）は「第1回」を出さない
-  const rounds = school.tests.some((t) => t.round > 1);
+  const rounds = tests.some((t) => t.round > 1);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">{school.name}</h1>
       {years.map((y) => (
         <Section key={y} title={`${y}年`}>
           <div className="space-y-2">
-            {school.tests
+            {tests
               .filter((t) => t.year === y)
               .map((t) => (
                 <div key={t.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface p-3">
