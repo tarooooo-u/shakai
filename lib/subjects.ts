@@ -12,14 +12,17 @@ import { startSync } from "./sync";
  * - 教科ごとのコードは 社会＝components/・lib/・content/ の直下（もとからの場所）、理科＝各フォルダの rika/
  * - 国語（/kokugo）は入試の選択肢の「迷う2択」。コードは各フォルダの kokugo/、記録は kokugo-progress:v1。
  *   過去問の本文をふくむデータは git に入れない（private/kokugo → D1 → /api/kokugo/*.json）
+ * - 算数（/sansu）は図形（平面・立体）のドリル。コードは各フォルダの sansu/、記録は sansu-progress:v1。
+ *   問題は算数マスター（../20261009_算数マスター）の md と問題集のスキャン画像。git に入れない（D1・R2 → /api/sansu/）
  */
-export const SUBJECTS = ["shakai", "rika", "kokugo"] as const;
+export const SUBJECTS = ["sansu", "kokugo", "rika", "shakai"] as const;
 export type Subject = (typeof SUBJECTS)[number];
 
 export const SUBJECT_META: Record<Subject, { label: string; app: string; path: string; mark: string }> = {
   shakai: { label: "社会", app: "社会ドリル", path: "/shakai", mark: "社" },
   rika: { label: "理科", app: "理科ドリル", path: "/rika", mark: "理" },
   kokugo: { label: "国語", app: "国語ドリル", path: "/kokugo", mark: "国" },
+  sansu: { label: "算数", app: "算数ドリル", path: "/sansu", mark: "算" },
 };
 
 /** アプリ全体の名前（「だれがやる？」の画面など） */

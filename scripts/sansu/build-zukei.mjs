@@ -1,0 +1,328 @@
+// 算数（平面図形・立体図形）のデータを作る。
+//
+// 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
+//   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/（同じ）
+//   問題は市販の問題集（必勝手筋）のスキャン画像をふくむので、git にも静的ファイルにも入れない
+// 出力（どれも git に入れない）
+//   public/api/sansu/zukei.json, public/api/sansu/img/<ハッシュ>.jpg … 手元（npm run dev）で読むコピー
+//   private/sansu/upload.sql                                          … 本番の D1（private_files）に入れる SQL
+// 本番：functions/api/sansu/[[path]].ts が JSON を D1 から、画像を R2（PRIVATE の sansu/img/）から返す（ログインした人だけ）。
+// 入れ方：npm run sansu:upload（scripts/sansu/upload.mjs）
+// 算数マスターが無いとき（Cloudflare のビルドなど）は何もしない。
+
+import crypto from "node:crypto";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import sharp from "sharp";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const SRC = resolve(ROOT, process.env.SANSU_SRC ?? "../20261009_算数マスター");
+const OUT = join(ROOT, "public", "api", "sansu");
+const IMG = join(OUT, "img");
+const PRIVATE = join(ROOT, "private", "sansu");
+
+/** アプリの単元 → 算数マスターのフォルダ */
+const UNITS = [
+  { id: "heimen", name: "平面図形", dir: "06_平面図形" },
+  { id: "rittai", name: "立体図形", dir: "07_立体図形" },
+];
+/** 算数マスターの level（必勝手筋の難易度 A=2〜D=5）→ アプリの難易度。必勝手筋でないもの（入試の問題・親が持ってきた問題）は「入試など」 */
+const LEVEL = { 2: "A", 3: "B", 4: "C", 5: "D" };
+const LEVELS = ["A", "B", "C", "D", "入試"];
+
+if (!existsSync(SRC)) {
+  console.log(`sansu: 算数マスター（${SRC}）が無いので、算数のデータは作りません`);
+  process.exit(0);
+}
+
+const errors = [];
+
+// ───── md を読む（ケアレスミス防止委員会の scripts/drill-data.mjs と同じ読み方） ─────
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const inline = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+const stripMd = (s) => s.replace(/\*\*/g, "").trim();
+const IMAGE_LINE = /^\s*!\[([^\]]*)\]\(([^)]+)\)\s*$/;
+
+/** カードで使っている書き方だけを HTML にする（段落・箇条書き・番号つき・太字・```の図・1行の画像） */
+function mdToHtml(md, imageUrl) {
+  const lines = md.replace(/\r/g, "").split("\n");
+  const out = [];
+  let para = [];
+  const lists = [];
+  const flushPara = () => {
+    if (para.length) out.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    para = [];
+  };
+  const closeList = () => out.push(`</li></${lists.pop().type}>`);
+  const closeLists = () => {
+    while (lists.length) closeList();
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const img = line.match(IMAGE_LINE);
+    if (img) {
+      flushPara();
+      closeLists();
+      out.push(`<img src="${esc(imageUrl(img[2].trim()))}" alt="${esc(img[1])}">`);
+      continue;
+    }
+    if (/^\s*```/.test(line)) {
+      flushPara();
+      closeLists();
+      const body = [];
+      for (i++; i < lines.length && !/^\s*```/.test(lines[i]); i++) body.push(lines[i]);
+      out.push(`<pre>${esc(body.join("\n"))}</pre>`);
+      continue;
+    }
+    const m = line.match(/^(\s*)([-*]|\d+\.)\s+(.*)$/);
+    if (m) {
+      flushPara();
+      const indent = m[1].length;
+      const type = /\d/.test(m[2]) ? "ol" : "ul";
+      while (lists.length && lists.at(-1).indent > indent) closeList();
+      const top = lists.at(-1);
+      if (top && top.indent === indent && top.type === type) out.push("</li>");
+      else {
+        if (top && top.indent === indent) closeList();
+        out.push(`<${type}>`);
+        lists.push({ type, indent });
+      }
+      out.push(`<li>${inline(m[3])}`);
+      continue;
+    }
+    if (!line.trim()) {
+      flushPara();
+      closeLists();
+      continue;
+    }
+    if (lists.length && /^\s+\S/.test(line)) {
+      out.push(` ${inline(line.trim())}`);
+      continue;
+    }
+    const h = line.match(/^#{1,6}\s+(.*)$/);
+    closeLists();
+    if (h) {
+      flushPara();
+      out.push(`<h4>${inline(h[1])}</h4>`);
+      continue;
+    }
+    para.push(line);
+  }
+  flushPara();
+  closeLists();
+  return out.join("");
+}
+
+function parseFrontMatter(text) {
+  const m = text.replace(/\r/g, "").match(/^---\n([\s\S]*?)\n---\n?/);
+  if (!m) return { meta: null, body: text };
+  const meta = {};
+  for (const raw of m[1].split("\n")) {
+    if (/^\s*#/.test(raw) || !raw.trim()) continue;
+    const kv = raw.match(/^([\w]+):\s*(.*)$/);
+    if (!kv) continue;
+    let v = kv[2].replace(/\s+#.*$/, "").trim();
+    if (v.startsWith("[") && v.endsWith("]")) v = splitList(v.slice(1, -1));
+    else if (v === "false") v = false;
+    else if (v === "true") v = true;
+    else if (/^\d+$/.test(v)) v = Number(v);
+    meta[kv[1]] = v;
+  }
+  return { meta, body: text.replace(/\r/g, "").slice(m[0].length) };
+}
+
+function splitList(s) {
+  const out = [];
+  let depth = 0;
+  let cur = "";
+  for (const c of s) {
+    if ("(（[".includes(c)) depth++;
+    if (")）]".includes(c)) depth--;
+    if ((c === "," || c === "、") && depth === 0) {
+      out.push(cur.trim());
+      cur = "";
+    } else cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+function sections(body) {
+  const out = {};
+  let name = null;
+  for (const line of body.split("\n")) {
+    const h = line.match(/^##\s+(.+?)\s*$/);
+    if (h) {
+      name = h[1];
+      out[name] = [];
+    } else if (name) out[name].push(line);
+  }
+  return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, v.join("\n").trim()]));
+}
+
+function tableRows(text) {
+  const rows = text
+    .split("\n")
+    .filter((l) => /^\s*\|/.test(l))
+    .map((l) =>
+      l
+        .trim()
+        .replace(/^\||\|$/g, "")
+        .split("|")
+        .map((c) => c.trim()),
+    );
+  return rows.slice(2);
+}
+
+const CIRCLED = "①②③④⑤⑥⑦⑧⑨⑩";
+const unCircle = (s) => s.replace(new RegExp(`^[${CIRCLED}]\\s*`), "").trim();
+
+// ───── 画像 ─────
+
+mkdirSync(IMG, { recursive: true });
+mkdirSync(PRIVATE, { recursive: true });
+const imageCache = new Map();
+// 前に縮めた画像（元のファイルの場所・大きさ・更新時刻 → 名前）。毎回 900 枚を縮め直さないように
+const MEMO = join(PRIVATE, "image-memo.json");
+const memo = existsSync(MEMO) ? JSON.parse(readFileSync(MEMO, "utf8")) : {};
+const nextMemo = {};
+/** 画像を縮めて public/api/sansu/img/<ハッシュ>.jpg に置き、画面で使う URL を返す（同じ画像は1枚になる） */
+async function prepareImage(src) {
+  if (imageCache.has(src)) return imageCache.get(src);
+  const st = statSync(src);
+  const key = `${relative(SRC, src)}|${st.size}|${Math.round(st.mtimeMs)}`;
+  let name = memo[key];
+  if (!name || !existsSync(join(IMG, name))) {
+    const buf = await sharp(src).rotate().resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+    name = `${crypto.createHash("sha256").update(buf).digest("hex").slice(0, 16)}.jpg`;
+    const file = join(IMG, name);
+    if (!existsSync(file)) writeFileSync(file, buf);
+  }
+  nextMemo[key] = name;
+  const url = `/api/sansu/img/${name}`;
+  imageCache.set(src, url);
+  return url;
+}
+
+// ───── 単元ごとに読む ─────
+
+/** 出典の番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）。並べるのに使う */
+const sourceNo = (s) => (String(s).match(/(\d+)-(\d+)\s*$/) ?? [0, 999, 999]).slice(1).map(Number);
+/** 画面に出す出典（「必勝手筋」の字はとる） */
+const sourceLabel = (s) =>
+  String(s ?? "")
+    .replace(/問題\s*必勝手筋\s*/, " ")
+    .trim();
+
+const units = [];
+const cards = [];
+for (const u of UNITS) {
+  const dir = join(SRC, u.dir);
+  const cardDir = join(dir, "問題");
+  const secs = sections(readFileSync(join(dir, "型一覧.md"), "utf8").replace(/\r/g, ""));
+  const cardKey = Object.keys(secs).find((k) => k.startsWith("入口カード"));
+  const cueKey = Object.keys(secs).find((k) => k.includes("きっかけ"));
+  if (!cardKey) errors.push(`${u.dir}/型一覧.md: 「入口カード」の表がない`);
+  const cues = Object.fromEntries((cueKey ? tableRows(secs[cueKey]) : []).map((r) => [unCircle(r[0]), stripMd(r[1] || "")]));
+  const entrances = (cardKey ? tableRows(secs[cardKey]) : []).map((r, i) => {
+    const name = stripMd(r[2]);
+    const bold = r[1].match(/\*\*(.+?)\*\*/);
+    return { no: i + 1, mark: CIRCLED[i], name, question: bold ? bold[1] : stripMd(r[1]), first: stripMd(r[3] || ""), cues: cues[name] ?? "" };
+  });
+  const names = new Set(entrances.map((e) => e.name));
+  units.push({ id: u.id, name: u.name, entrances });
+
+  for (const f of readdirSync(cardDir)
+    .filter((f) => f.endsWith(".md"))
+    .sort()) {
+    const where = `${u.dir}/問題/${f}`;
+    const { meta, body } = parseFrontMatter(readFileSync(join(cardDir, f), "utf8"));
+    if (!meta) {
+      errors.push(`${where}: メタ情報（---）がない`);
+      continue;
+    }
+    if (meta.drill === false) continue;
+    const s = sections(body);
+    const ents = Array.isArray(meta.entrances) ? meta.entrances : [meta.entrances].filter(Boolean);
+    for (const e of [...ents, meta.main_entrance]) if (!names.has(e)) errors.push(`${where}: 入口「${e}」が型一覧.md の入口カードにない`);
+    if (!s["問題"]) errors.push(`${where}: 「## 問題」がない`);
+    if (!s["答え"]) errors.push(`${where}: 「## 答え」がない`);
+    const fromBook = /必勝手筋/.test(String(meta.source ?? ""));
+    const level = fromBook ? LEVEL[meta.level] : "入試";
+    if (!level) errors.push(`${where}: level（${meta.level}）が 2〜5 ではない`);
+
+    // 画像を用意してから HTML にする（パスは md ファイルからの相対パス）
+    const urls = new Map();
+    for (const text of Object.values(s))
+      for (const line of text.split("\n")) {
+        const m = line.match(IMAGE_LINE);
+        if (!m) continue;
+        const p = resolve(cardDir, m[2].trim());
+        if (!existsSync(p)) {
+          errors.push(`${where}: 画像「${relative(SRC, p)}」がない`);
+          continue;
+        }
+        urls.set(m[2].trim(), await prepareImage(p));
+      }
+    const html = (name) => (s[name] ? mdToHtml(s[name], (ref) => urls.get(ref) ?? "") : "");
+    cards.push({
+      id: meta.id,
+      unit: u.id,
+      level,
+      source: sourceLabel(meta.source),
+      title: meta.title ?? meta.id,
+      main: meta.main_entrance,
+      entrances: ents,
+      techniques: Array.isArray(meta.techniques) ? meta.techniques : [],
+      problem: html("問題"),
+      cue: html("きっかけ"),
+      first: html("最初の一手"),
+      flow: html("解答の流れ"),
+      answer: html("答え"),
+      point: html("ポイント・ひっかけ"),
+      sort: [UNITS.findIndex((x) => x.id === u.id), LEVELS.indexOf(level), ...sourceNo(meta.source)],
+    });
+  }
+}
+
+const ids = new Set();
+for (const c of cards) {
+  if (ids.has(c.id)) errors.push(`カードの id「${c.id}」が重なっている`);
+  ids.add(c.id);
+}
+if (errors.length) {
+  for (const e of errors) console.error(`エラー ${e}`);
+  process.exit(1);
+}
+
+cards.sort((a, b) => {
+  for (let i = 0; i < a.sort.length; i++) if (a.sort[i] !== b.sort[i]) return a.sort[i] - b.sort[i];
+  return a.id.localeCompare(b.id);
+});
+const data = { levels: LEVELS, units, cards: cards.map((c) => { const out = { ...c }; delete out.sort; return out; }) };
+const json = JSON.stringify(data);
+writeFileSync(join(OUT, "zukei.json"), json);
+
+writeFileSync(MEMO, JSON.stringify(nextMemo));
+const sq = (s) => `'${s.replace(/'/g, "''")}'`;
+// D1 は1つの文が 100KB までなので、小分け（sansu/zukei.json~00, ~01 …）にして入れる。functions/api/sansu がつなぎ直す
+const CHUNK = 20000;
+const chunks = [];
+for (let i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));
+const now = Date.now();
+writeFileSync(
+  join(PRIVATE, "upload.sql"),
+  [
+    "DELETE FROM private_files WHERE path LIKE 'sansu/%';",
+    ...chunks.map((c, i) => `INSERT INTO private_files (path, body, updated_at) VALUES ('sansu/zukei.json~${String(i).padStart(2, "0")}', ${sq(c)}, ${now});`),
+  ].join("\n") + "\n",
+);
+
+const count = (unit) => LEVELS.map((l) => `${l} ${cards.filter((c) => c.unit === unit && c.level === l).length}`).join("・");
+console.log(
+  `算数：${units.map((u) => `${u.name} ${cards.filter((c) => c.unit === u.id).length}問（${count(u.id)}）`).join("／")}・画像 ${new Set(imageCache.values()).size}枚・データ ${Math.round(json.length / 1024)}KB`,
+);
+// 画像の一覧（本番の R2 に入れるとき scripts/sansu/upload.mjs が使う）
+writeFileSync(join(PRIVATE, "images.json"), JSON.stringify([...new Set(imageCache.values())].map((u) => u.split("/").pop())));

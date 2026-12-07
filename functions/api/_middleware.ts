@@ -11,6 +11,8 @@ export type Env = {
   DEV_USER_EMAIL?: string;
   /** 静的ファイル（out/）。functions/api/kokugo で、D1 に無いときの手元用 */
   ASSETS?: Fetcher;
+  /** 家族だけに出す画像（算数の問題集のスキャンなど）。R2 の shakai-private。functions/api/sansu */
+  PRIVATE?: R2Bucket;
 };
 
 export type Data = { email: string };

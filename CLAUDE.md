@@ -20,6 +20,12 @@
     - 師弟関係の図（メニュー「見て覚える」、`components/kokugo/LineageView.tsx`）：`content/kokugo/bungaku/lineage.json`（人ごとに name・desc・rel・children。説明は自作）。赤い紙でかくしてタップでめくる。記録は `kokugo-lineage:v1`（「図id@かくし方」ごとの × の一覧）
   - ことば知識（`/kokugo/kotoba`）：同じ漢字・同じ意味（kanji）・表現技法（hyogen）・俳句と短歌（haiku）・慣用句とことわざの□（kanyo）の4択。`content/kokugo/kotoba/questions.csv`（id `c001`〜。答え＋誤答3つ＋解説、すべて自作）。記録は `kokugo-kotoba:v1`
     - 季語は昔のこよみの季節（七夕・朝顔は秋）。誤答に正解とも言えるもの（「〜のように白いはだ」に体言止め など）を入れない
+- 算数（`/sansu`）は図形（平面図形・立体図形）の「必勝手筋」ドリル（`components/sansu/`・`lib/sansu/`・`scripts/sansu/`）。左のメニューでダッシュボード・平面図形・立体図形・もう出さない問題
+  - 問題の正本は算数マスター（`../20261009_算数マスター` の `06_平面図形`・`07_立体図形`。`型一覧.md` と `問題/*.md`・`図/`）。ケアレスミス防止委員会と同じ md を読む。カードを直したら `npm run sansu`
+  - 問題集（必勝手筋）のスキャン画像をふくむので **git にも静的ファイルにも入れない**。`scripts/sansu/build-zukei.mjs` が `public/api/sansu/`（手元用・git 管理外）と `private/sansu/upload.sql` を作る。本番は `functions/api/sansu/[[path]].ts` が JSON を D1（`private_files`）、画像を R2（`shakai-private` の `sansu/img/`）から返す（ログインした人だけ）。本番へ入れるのは `npm run sansu:upload`（保護者に確認してから）
+  - 難易度は算数マスターの level（2〜5 → A〜D）。必勝手筋でない問題（駒東の入試・親が持ってきた問題）は「入試」
+  - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`。おすすめは △× → 確認の時期 → 練習中 → まだ（A から順）
+  - 一般公開するときは、この教科は家族だけに出すか、自作の問題に入れかえる
 - 画面は静的書き出し → Cloudflare Pages。サイト全体を Cloudflare Access（Zero Trust）で守り、許可したメールの人だけが開ける
 - 学習記録（`lib/progress.ts` など）は端末の localStorage に書き、`lib/sync.ts` がサーバー（Pages Functions `functions/api/sync.ts` ＋ D1）にも保存する
   - サーバーでは Access でログインしたメールの下に記録を置く。問題ごとに更新時刻の新しいほうを残す。サーバーから取ってきても端末の記録は消さない
@@ -40,7 +46,7 @@
   - 誤字は実際によくあるまちがいだけにし、正しい書き方としても使われるもの（下克上・木曾など）は入れない。問題を足したら、答えの語句で書きまちがえやすいものを words.csv にも足す
 - 正誤ドリル（入試の「X・Yの正誤の組合せ」。誤りの文はどの語句がまちがいかもタップで答える）は `content/seigo/statements.csv`。書式は `content/README.md`。記録は「文id@seigo」（例 `s0001@seigo`）ごと。サイドバーの「入試の形」に置く（記述の練習などもここに足す）
 - ロードマップと課題は `docs/社会学習roadmap.xlsx`
-- 教科の色：社会＝黄色（山吹色。白い字が読める濃さ）、理科＝青緑、国語＝赤（`app/globals.css` の data-subject）
+- 教科の色：社会＝黄色（山吹色。白い字が読める濃さ）、理科＝青緑、国語＝赤、算数＝青（`app/globals.css` の data-subject）
 - UI文言は小学生が読める日本語で。難易度名に実在の学校名を使わない（「最難関」）
 
 ## 問題を追加・修正するとき（「inbox を処理して」）

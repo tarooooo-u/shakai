@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "questions": "node scripts/build-questions.mjs && node scripts/build-mapsets.mjs && node scripts/build-sheets.mjs && node scripts/build-kanji.mjs && node scripts/build-seigo.mjs && node scripts/rika/build-questions.mjs && node scripts/rika/build-sheets.mjs && node scripts/kokugo/build-kokugo.mjs && node scripts/kokugo/build-bungaku.mjs && node scripts/kokugo/build-goi.mjs && node scripts/kokugo/build-kotoba.mjs",
+    "questions": "node scripts/build-questions.mjs && node scripts/build-mapsets.mjs && node scripts/build-sheets.mjs && node scripts/build-kanji.mjs && node scripts/build-seigo.mjs && node scripts/rika/build-questions.mjs && node scripts/rika/build-sheets.mjs && node scripts/kokugo/build-kokugo.mjs && node scripts/kokugo/build-bungaku.mjs && node scripts/kokugo/build-goi.mjs && node scripts/kokugo/build-kotoba.mjs && node scripts/sansu/build-zukei.mjs",
     "predev": "npm run questions",
     "dev": "next dev",
     "prebuild": "npm run questions",
@@ -13,6 +13,8 @@
     "db:migrate": "wrangler d1 migrations apply shakai --remote",
     "kokugo": "node scripts/kokugo/build-kokugo.mjs && node scripts/kokugo/build-bungaku.mjs && node scripts/kokugo/build-goi.mjs && node scripts/kokugo/build-kotoba.mjs",
     "kokugo:upload": "npm run kokugo && wrangler d1 execute shakai --remote --file private/kokugo/upload.sql",
+    "sansu": "node scripts/sansu/build-zukei.mjs",
+    "sansu:upload": "node scripts/sansu/build-zukei.mjs && node scripts/sansu/upload.mjs",
     "stats": "node scripts/update-stats.mjs",
     "climate": "node scripts/update-climate.mjs",
     "trade": "node scripts/update-trade.mjs",

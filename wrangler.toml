@@ -14,3 +14,8 @@ binding = "DB"
 database_name = "shakai"
 database_id = "38947e78-25cd-4f1a-b348-887096d461fd"
 migrations_dir = "migrations"
+
+# 家族だけに出す画像（算数の問題集のスキャン）。git に入れず、functions/api/sansu からログインした人だけに返す
+[[r2_buckets]]
+binding = "PRIVATE"
+bucket_name = "shakai-private"
