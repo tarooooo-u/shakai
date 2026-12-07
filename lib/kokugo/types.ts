@@ -26,7 +26,25 @@ export type KokugoQuestion = {
   check?: string;
 };
 
-export type KokugoPart = { no: number; kind: string; lead: string; text: string; questions: KokugoQuestion[] };
+/** 記述の答えに入れたい「要素」。role＝要素の種類（理由・気持ち・言いかえ など） */
+export type KijutsuElement = { role: string; text: string; hint?: string };
+
+/** 記述（要素チェック）の1問。要素・解答例・解説は自作の文 */
+export type KijutsuQuestion = {
+  /** 例 shibumaku-2025-1-2-4（学校-年-回-大問-問） */
+  id: string;
+  q: number;
+  ask: string;
+  line: string;
+  span: [number, number] | null;
+  /** 字数・範囲・文末などの条件 */
+  conditions: string[];
+  elements: KijutsuElement[];
+  example: string;
+  note: string;
+};
+
+export type KokugoPart = { no: number; kind: string; lead: string; text: string; questions: KokugoQuestion[]; kijutsu?: KijutsuQuestion[] };
 
 export type KokugoTest = { id: string; school: string; year: number; round: number; label: string; parts: KokugoPart[] };
 
@@ -37,10 +55,13 @@ export type KokugoIndex = {
     tests: { id: string; year: number; round: number; label: string; parts: { no: number; kind: string; title: string; ids: string[] }[] }[];
   }[];
   questions: { id: string; test: string; types: RuleId[] }[];
+  /** 記述ドリルの問題（n＝要素の数） */
+  kijutsu?: { id: string; test: string; part: number; q: number; n: number }[];
 };
 
 /** 解くときの1問（どの試験・大問の問題か） */
 export type KokugoItem = { test: KokugoTest; part: KokugoPart; question: KokugoQuestion };
+export type KijutsuItem = { test: KokugoTest; part: KokugoPart; question: KijutsuQuestion };
 
 export const KANSUJI = ["", "一", "二", "三", "四"];
 

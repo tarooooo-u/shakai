@@ -6,6 +6,7 @@ import { loadItems, useKokugoIndex } from "@/lib/kokugo/data";
 import { QUESTION_BY_ID as GOI_BY_ID, SETS as GOI_SETS, pickSession as pickGoi, questionsOf as goiOf, retireGoi, useGoiProgress } from "@/lib/kokugo/goi";
 import { FIELDS, QUESTION_BY_ID as KOTOBA_BY_ID, pickSession as pickKotoba, questionsOf as kotobaOf, retireKotoba, useKotobaProgress } from "@/lib/kokugo/kotoba";
 import { DRILLS, DRILL_LABEL, favoritesOf, favKey, toggleKokugoFavorite, useKokugoFavorites, type Drill } from "@/lib/kokugo/marks";
+import { pickKijutsu, retireKijutsu, useKijutsuProgress } from "@/lib/kokugo/kijutsu";
 import { kokugoSettingStore, retireKokugo, useKokugoProgress, type KokugoProgress } from "@/lib/kokugo/progress";
 import { CHECK_ORDER, RULES, RULE_BY_ID, type RuleId } from "@/lib/kokugo/rules";
 import { KANSUJI, kanjiNum, type KokugoIndex, type KokugoItem } from "@/lib/kokugo/types";
@@ -16,6 +17,7 @@ import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { BarButton, BottomBar, FavoriteButton, GradeMark, RetireButton, Section } from "../ui";
 import BungakuSection from "./BungakuApp";
+import KijutsuSection from "./KijutsuApp";
 import GoiSection from "./GoiApp";
 import KokugoQuiz, { type KokugoAnswer } from "./KokugoQuiz";
 import KokugoSidebar, { type KokugoPage } from "./KokugoSidebar";
@@ -47,13 +49,14 @@ export default function KokugoApp({ initial = { kind: "dashboard" } }: { initial
 /** ドリルごとの記録と「もう出さない」の切りかえ */
 function useDrills() {
   const meu = useKokugoProgress();
+  const kijutsu = useKijutsuProgress();
   const bungaku = useBungakuProgress();
   const goi = useGoiProgress();
   const kotoba = useKotobaProgress();
-  const progress: Record<Drill, Record<string, QuestionRecord>> = { meu, bungaku, goi, kotoba };
+  const progress: Record<Drill, Record<string, QuestionRecord>> = { meu, kijutsu, bungaku, goi, kotoba };
   return progress;
 }
-const RETIRE: Record<Drill, (id: string, on: boolean) => void> = { meu: retireKokugo, bungaku: retireBungaku, goi: retireGoi, kotoba: retireKotoba };
+const RETIRE: Record<Drill, (id: string, on: boolean) => void> = { meu: retireKokugo, kijutsu: retireKijutsu, bungaku: retireBungaku, goi: retireGoi, kotoba: retireKotoba };
 
 function Main({ profile, initial }: { profile: Profile; initial: KokugoPage }) {
   useRememberSubject("kokugo");
@@ -132,6 +135,9 @@ function Main({ profile, initial }: { profile: Profile; initial: KokugoPage }) {
         return <BungakuSection key={pageKey} view="list" onFocus={onFocus} />;
       case "lineage":
         return <LineageView key={pageKey} />;
+      case "kijutsu":
+        if (state.status === "error") break;
+        return <KijutsuSection key={pageKey} index={index} start={page.start} onFocus={onFocus} />;
       case "favorites":
         return <Marked mode="favorites" index={index} drills={drills} favorites={favorites} onNavigate={navigate} onStartMeu={start} />;
       case "retired":
@@ -311,6 +317,29 @@ function Dashboard({
         )}
       </Section>
 
+      <Section title="記述（要素チェック）">
+        {!index ? (
+          <p className="text-sm text-muted">読みこみ中…</p>
+        ) : (
+          <Rows>
+            {index.schools
+              .filter((s) => (index.kijutsu ?? []).some((q) => s.tests.some((t) => t.id === q.test)))
+              .map((s) => {
+                const qs = (index.kijutsu ?? []).filter((q) => s.tests.some((t) => t.id === q.test)).map((q) => q.id);
+                return (
+                  <Row
+                    key={s.id}
+                    label={s.name}
+                    sub="紙に書いて、要素が入ったかチェック"
+                    c={countOf(qs, drills.kijutsu)}
+                    onClick={() => onNavigate({ kind: "kijutsu", start: pickKijutsu(index, drills.kijutsu, qs) })}
+                  />
+                );
+              })}
+          </Rows>
+        )}
+      </Section>
+
       <Section title="ことば知識">
         <Rows>
           {FIELDS.map((f) => {
@@ -375,16 +404,17 @@ function describe(drill: Drill, id: string, index: KokugoIndex | null): { q: str
       const q = BUNGAKU_BY_ID.get(id);
       return q ? { q: q.ask, a: q.answer } : null;
     }
+    case "kijutsu":
     case "meu": {
       // 例 kaijo-2026-1-1-2（学校-年-回-大問-問）。本文・選択肢はここでは出さない
-      const iq = index?.questions.find((q) => q.id === id);
+      const iq = drill === "kijutsu" ? index?.kijutsu?.find((q) => q.id === id) : index?.questions.find((q) => q.id === id);
       if (!index || !iq) return null;
       const school = index.schools.find((s) => s.tests.some((t) => t.id === iq.test));
       const test = school?.tests.find((t) => t.id === iq.test);
       const [part, q] = id.split("-").slice(-2).map(Number);
       return {
         q: `${school?.name ?? ""} ${test?.label ?? ""}・大問${KANSUJI[part]}・問${kanjiNum(q)}`,
-        a: iq.types.map((t) => RULE_BY_ID.get(t)!.no + RULE_BY_ID.get(t)!.name).join("・"),
+        a: "types" in iq ? iq.types.map((t) => RULE_BY_ID.get(t)!.no + RULE_BY_ID.get(t)!.name).join("・") : `記述・要素${iq.n}つ`,
       };
     }
   }

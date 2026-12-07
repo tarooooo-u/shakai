@@ -4,9 +4,9 @@
 // 「もう出さない」は各ドリルの記録（QuestionRecord.retired）に持つ（lib/progress.ts の withRetired）。
 import { createProfileStore } from "../profiles";
 
-export const DRILLS = ["meu", "bungaku", "goi", "kotoba"] as const;
+export const DRILLS = ["meu", "kijutsu", "bungaku", "goi", "kotoba"] as const;
 export type Drill = (typeof DRILLS)[number];
-export const DRILL_LABEL: Record<Drill, string> = { meu: "迷う2択", bungaku: "文学史", goi: "語彙", kotoba: "ことば知識" };
+export const DRILL_LABEL: Record<Drill, string> = { meu: "迷う2択", kijutsu: "記述", bungaku: "文学史", goi: "語彙", kotoba: "ことば知識" };
 
 const store = createProfileStore<string[]>("kokugo-favorites:v1", [], "whole");
 

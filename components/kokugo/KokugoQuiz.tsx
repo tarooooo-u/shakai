@@ -269,7 +269,7 @@ function Question({ item, onNext }: { item: KokugoItem; onNext: (a: KokugoAnswer
   );
 }
 
-function StepTitle({ n, active, children }: { n: number; active: boolean; children: ReactNode }) {
+export function StepTitle({ n, active, children }: { n: number; active: boolean; children: ReactNode }) {
   return (
     <h3 className={`flex items-center gap-2 text-sm font-bold ${active ? "text-accent" : "text-muted"}`}>
       <span
@@ -340,7 +340,7 @@ function WithLine({ text, span, from = 0, to = text.length, lineRef }: { text: s
 }
 
 /** 傍線部のまわりだけを出す。前は段落の頭から（長ければ文の頭から）、後ろは文の終わりまで */
-function Excerpt({ part, q, onOpen }: { part: KokugoPart; q: KokugoQuestion; onOpen: () => void }) {
+export function Excerpt({ part, q, onOpen }: { part: KokugoPart; q: Pick<KokugoQuestion, "span" | "line">; onOpen: () => void }) {
   const { text } = part;
   const span = q.span;
   let body: ReactNode = null;
@@ -381,7 +381,7 @@ function Excerpt({ part, q, onOpen }: { part: KokugoPart; q: KokugoQuestion; onO
 }
 
 /** 本文ぜんぶ。開いたら傍線部までスクロールする */
-function FullText({ part, q, onClose }: { part: KokugoPart; q: KokugoQuestion; onClose: () => void }) {
+export function FullText({ part, q, onClose }: { part: KokugoPart; q: Pick<KokugoQuestion, "span">; onClose: () => void }) {
   const lineRef = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     lineRef.current?.scrollIntoView({ block: "center" });

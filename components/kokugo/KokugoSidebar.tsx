@@ -12,6 +12,7 @@ export type KokugoPage =
   | { kind: "meu" }
   | { kind: "school"; id: string }
   | { kind: "rules" }
+  | { kind: "kijutsu"; start?: string[] }
   | { kind: "bungaku"; start?: string[] }
   | { kind: "bungaku-list" }
   | { kind: "lineage" }
@@ -134,9 +135,10 @@ export default function KokugoSidebar({
       <Item {...nav} to={{ kind: "favorites" }} mark="★" label="お気に入り" count={favoriteCount} tone="text-unsure" />
       <Item {...nav} to={{ kind: "retired" }} mark="✓" label="もう出さない問題" count={retiredCount} tone="text-ok" />
 
-      <Heading collapsed={collapsed}>入試の選択肢</Heading>
+      <Heading collapsed={collapsed}>入試の問題</Heading>
       <Item {...nav} to={{ kind: "meu" }} mark="2" label="迷う2択（学校・年度）" />
       <Item {...nav} to={{ kind: "rules" }} mark="型" label="迷ったときの型" />
+      <Item {...nav} to={{ kind: "kijutsu" }} mark="記" label="記述（要素チェック）" />
 
       <Heading collapsed={collapsed}>一問一答</Heading>
       <Item {...nav} to={{ kind: "kotoba" }} mark="言" label="ことば知識" />

@@ -137,9 +137,40 @@ for (const school of readdirSync(SRC)) {
           ...(p.check ? { check: p.check } : {}),
         });
       }
-      if (!questions.length) continue;
+      // 記述（要素チェック）。要素・解答例は自作の文（公式の解答は写さない）
+      const kijutsu = [];
+      for (const k of (meta.kijutsu ?? []).filter((k) => Number(k.q.split("-")[0]) === dp.no)) {
+        const at = `${where} ${k.q}（記述）`;
+        const qn = Number(k.q.split("-")[1]);
+        const dq = dp.questions.find((q) => q.q === qn);
+        if (!dq) {
+          errors.push(`${at}: 下書きにこの設問がありません`);
+          continue;
+        }
+        if (Object.keys(dq.options ?? {}).length) errors.push(`${at}: 選択肢のある設問です`);
+        if (!k.elements?.length) errors.push(`${at}: 要素（elements）がありません`);
+        for (const e of k.elements ?? []) if (!e.role || !e.text) errors.push(`${at}: 要素には role と text が要ります`);
+        if (!k.example) errors.push(`${at}: 解答例（example）がありません`);
+        if (!k.note) errors.push(`${at}: 解説（note）がありません`);
+        const line = k.line ?? lineOf(dq.ask);
+        const span = locate(dp.text, line);
+        if (!span && (line || dq.ask.includes("線部"))) warnings.push(`${at}: 傍線の文が本文で見つかりません（${line.slice(0, 20) || "設問文に「」なし"}）`);
+        kijutsu.push({
+          id: `${id}-${dp.no}-${qn}`,
+          q: qn,
+          ask: dq.ask.replace(/^線部/, "――線部"),
+          line,
+          span,
+          conditions: k.conditions ?? [],
+          elements: k.elements.map((e) => ({ role: e.role, text: e.text, ...(e.hint ? { hint: e.hint } : {}) })),
+          example: k.example,
+          note: k.note,
+        });
+      }
+      if (!questions.length && !kijutsu.length) continue;
       questions.sort((x, y) => x.q - y.q);
-      parts.push({ no: dp.no, kind, lead: dp.lead.length >= 20 ? dp.lead : "", text: dp.text, questions });
+      kijutsu.sort((x, y) => x.q - y.q);
+      parts.push({ no: dp.no, kind, lead: dp.lead.length >= 20 ? dp.lead : "", text: dp.text, questions, ...(kijutsu.length ? { kijutsu } : {}) });
     }
     tests.push({ id, school, year: meta.year, round: meta.round, label: ONE_ROUND.has(school) ? `${meta.year}年` : `${meta.year}年 ${ROUND[meta.round]}`, parts });
   }
@@ -164,12 +195,14 @@ const index = {
           year: t.year,
           round: t.round,
           label: t.label,
-          parts: t.parts.map((p) => ({ no: p.no, kind: p.kind, title: `大問${KANSUJI[p.no]}`, ids: p.questions.map((q) => q.id) })),
+          parts: t.parts.filter((p) => p.questions.length).map((p) => ({ no: p.no, kind: p.kind, title: `大問${KANSUJI[p.no]}`, ids: p.questions.map((q) => q.id) })),
         })),
     }))
     .filter((s) => s.tests.length),
   // 型ごとに解くときに使う（どの試験のファイルを読めばよいか）
   questions: tests.flatMap((t) => t.parts.flatMap((p) => p.questions.map((q) => ({ id: q.id, test: t.id, types: q.types })))),
+  // 記述ドリル（要素チェック）の問題。part＝大問、n＝要素の数
+  kijutsu: tests.flatMap((t) => t.parts.flatMap((p) => (p.kijutsu ?? []).map((k) => ({ id: k.id, test: t.id, part: p.no, q: k.q, n: k.elements.length })))),
 };
 
 const files = { "index.json": index, ...Object.fromEntries(tests.map((t) => [`${t.id}.json`, t])) };
@@ -186,4 +219,4 @@ const sql = [
 writeFileSync(join(SRC, "upload.sql"), sql + "\n");
 
 const count = index.questions.length;
-console.log(`kokugo: ${tests.length}回分・${count}問（型：${RULE_IDS.map((r) => `${r} ${index.questions.filter((q) => q.types.includes(r)).length}`).join("・")}）`);
+console.log(`kokugo: ${tests.length}回分・${count}問・記述 ${index.kijutsu.length}問（型：${RULE_IDS.map((r) => `${r} ${index.questions.filter((q) => q.types.includes(r)).length}`).join("・")}）`);

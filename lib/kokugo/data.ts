@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { KokugoIndex, KokugoItem, KokugoTest } from "./types";
+import type { KijutsuItem, KokugoIndex, KokugoItem, KokugoTest } from "./types";
 
 // 国語のデータは /api/kokugo/*.json から読む。
 // 本番：functions/api/kokugo/[file].ts が D1 から返す（ログインした人だけ）。手元（npm run dev）：public/api/kokugo/ のコピー。
@@ -49,4 +49,15 @@ export async function loadItems(index: KokugoIndex, ids: string[]): Promise<Koku
   for (const test of tests)
     for (const part of test.parts) for (const question of part.questions) byId.set(question.id, { test, part, question });
   return ids.map((id) => byId.get(id)).filter((x): x is KokugoItem => !!x);
+}
+
+/** 記述ドリル：問題 id の順に、解くための1問ずつを用意する */
+export async function loadKijutsu(index: KokugoIndex, ids: string[]): Promise<KijutsuItem[]> {
+  const testOf = new Map((index.kijutsu ?? []).map((q) => [q.id, q.test]));
+  const testIds = [...new Set(ids.map((id) => testOf.get(id)).filter((t): t is string => !!t))];
+  const tests = await Promise.all(testIds.map(loadTest));
+  const byId = new Map<string, KijutsuItem>();
+  for (const test of tests)
+    for (const part of test.parts) for (const question of part.kijutsu ?? []) byId.set(question.id, { test, part, question });
+  return ids.map((id) => byId.get(id)).filter((x): x is KijutsuItem => !!x);
 }
