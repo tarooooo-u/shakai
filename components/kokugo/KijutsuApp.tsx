@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { loadKijutsu } from "@/lib/kokugo/data";
 import { kijutsuGrade, pickKijutsu, recordKijutsu, retireKijutsu, useKijutsuProgress, type KijutsuProgress } from "@/lib/kokugo/kijutsu";
 import { favKey, toggleKokugoFavorite, useKokugoFavorites } from "@/lib/kokugo/marks";
@@ -73,7 +73,7 @@ function Home({ index, progress, loading, onStart }: { index: KokugoIndex; progr
       <header className="space-y-1">
         <h1 className="text-2xl font-bold">国語：記述（要素チェック）</h1>
         <p className="text-sm leading-relaxed text-muted">
-          入試の記述問題を、紙やノートに書いてから答え合わせするよ。答えに入れたい「要素」が、自分の答えに入っているかを1つずつチェックしよう。
+          入試の記述問題を、紙やノートに書いてから答え合わせするよ。答えに入れたい「要素」と「答えの形」（文の終わり・条件）を、1つずつチェックしよう。
         </p>
       </header>
 
@@ -131,7 +131,6 @@ function Home({ index, progress, loading, onStart }: { index: KokugoIndex; progr
                             >
                               {r && r.ok + r.unsure + r.ng > 0 && <GradeMark grade={r.grade} />}
                               大問{KANSUJI[q.part]}・問{kanjiNum(q.q)}
-                              <span className="text-xs text-muted">要素{q.n}</span>
                             </button>
                           </li>
                         );
@@ -185,9 +184,11 @@ function Question({ item, onNext }: { item: KijutsuItem; onNext: (a: Answer) => 
   const favorites = useKokugoFavorites();
   const record = useKijutsuProgress()[q.id];
   const [step, setStep] = useState<Step>("write");
-  const [marks, setMarks] = useState<(boolean | null)[]>(() => q.elements.map(() => null));
+  // 要素のあとに「答えの形」のチェックを1つ足す
+  const checks = useMemo(() => [...q.elements, { role: "答えの形", text: q.form }], [q]);
+  const [marks, setMarks] = useState<(boolean | null)[]>(() => checks.map(() => null));
   const [showText, setShowText] = useState(false);
-  const n = q.elements.length;
+  const n = checks.length;
   const got = marks.filter((m) => m === true).length;
   const grade = kijutsuGrade(got, n);
 
@@ -235,9 +236,8 @@ function Question({ item, onNext }: { item: KijutsuItem; onNext: (a: Answer) => 
             <StepTitle n={1} active>
               紙やノートに答えを書こう
             </StepTitle>
-            <p>
-              答えに入れたい要素は <span className="font-bold text-accent">{n}つ</span>。解答らんの2〜3行（60〜100字くらい）が目安だよ。
-            </p>
+            <p>解答らんの2〜3行（60〜100字くらい）が目安だよ。何を聞かれているか、文の終わりをどうするかを決めてから書こう。</p>
+            <p className="text-muted">答え合わせでは、入れたい要素と答えの形を1つずつチェックするよ（いくつあるかは書いたあとに見よう）。</p>
           </section>
           <BottomBar>
             <BarButton onClick={() => setStep("check")}>書けた → 答え合わせ</BarButton>
@@ -248,19 +248,19 @@ function Question({ item, onNext }: { item: KijutsuItem; onNext: (a: Answer) => 
       {step !== "write" && (
         <section className="space-y-2">
           <StepTitle n={2} active={step === "check"}>
-            自分の答えに、この要素は入っている？
+            自分の答えをチェックしよう（要素は入っている？ 形は合っている？）
           </StepTitle>
           <ul className="space-y-2">
-            {q.elements.map((e, i) => {
+            {checks.map((e, i) => {
               const m = marks[i];
               const tone = m === true ? "border-ok bg-ok/8" : m === false ? "border-ng bg-ng/8" : "border-line bg-surface";
               return (
                 <li key={i} className={`space-y-2 rounded-2xl border-2 p-3 ${tone}`}>
                   <div className="flex items-start gap-2">
-                    <span className="shrink-0 rounded-lg bg-surface-2 px-2 py-0.5 text-xs font-bold text-muted">{e.role}</span>
+                    <span className={`shrink-0 rounded-lg px-2 py-0.5 text-xs font-bold ${i === checks.length - 1 ? "bg-accent/15 text-accent" : "bg-surface-2 text-muted"}`}>{e.role}</span>
                     <span className="min-w-0 flex-1 text-base leading-relaxed">{e.text}</span>
                   </div>
-                  {e.hint && <p className="text-xs leading-relaxed text-muted">本文：{e.hint}</p>}
+                  {"hint" in e && e.hint && <p className="text-xs leading-relaxed text-muted">本文：{e.hint}</p>}
                   {step === "check" ? (
                     <div className="grid grid-cols-2 gap-2">
                       <button
@@ -304,7 +304,7 @@ function Question({ item, onNext }: { item: KijutsuItem; onNext: (a: Answer) => 
             <div className="flex items-center gap-2 text-lg">
               <GradeMark grade={grade} />
               <span className="text-sm font-bold">
-                要素 {got}/{n}
+                チェック {got}/{n}
               </span>
             </div>
             <div className="space-y-1">
@@ -342,7 +342,7 @@ function Result({
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">けっか</h1>
-      <p className="text-xs text-muted">〇＝要素がぜんぶ入った　△＝半分以上　×＝半分より少ない</p>
+      <p className="text-xs text-muted">〇＝要素と答えの形がぜんぶ〇　△＝半分以上　×＝半分より少ない</p>
       <ul className="divide-y divide-line rounded-2xl border border-line bg-surface">
         {done.map((it) => {
           const a = answers[it.question.id];
@@ -356,7 +356,7 @@ function Result({
                 <span className="block truncate">{it.question.line || it.question.ask}</span>
               </span>
               <span className="shrink-0 text-xs tabular-nums text-muted">
-                要素 {a.got}/{a.n}
+                {a.got}/{a.n}
               </span>
             </li>
           );

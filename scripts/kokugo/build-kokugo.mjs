@@ -151,6 +151,7 @@ for (const school of readdirSync(SRC)) {
         if (!k.elements?.length) errors.push(`${at}: 要素（elements）がありません`);
         for (const e of k.elements ?? []) if (!e.role || !e.text) errors.push(`${at}: 要素には role と text が要ります`);
         if (!k.example) errors.push(`${at}: 解答例（example）がありません`);
+        if (!k.form) errors.push(`${at}: 答えの形（form。文の終わり・条件）がありません`);
         if (!k.note) errors.push(`${at}: 解説（note）がありません`);
         const line = k.line ?? lineOf(dq.ask);
         const span = locate(dp.text, line);
@@ -163,6 +164,7 @@ for (const school of readdirSync(SRC)) {
           span,
           conditions: k.conditions ?? [],
           elements: k.elements.map((e) => ({ role: e.role, text: e.text, ...(e.hint ? { hint: e.hint } : {}) })),
+          form: k.form,
           example: k.example,
           note: k.note,
         });
@@ -201,8 +203,8 @@ const index = {
     .filter((s) => s.tests.length),
   // 型ごとに解くときに使う（どの試験のファイルを読めばよいか）
   questions: tests.flatMap((t) => t.parts.flatMap((p) => p.questions.map((q) => ({ id: q.id, test: t.id, types: q.types })))),
-  // 記述ドリル（要素チェック）の問題。part＝大問、n＝要素の数
-  kijutsu: tests.flatMap((t) => t.parts.flatMap((p) => (p.kijutsu ?? []).map((k) => ({ id: k.id, test: t.id, part: p.no, q: k.q, n: k.elements.length })))),
+  // 記述ドリル（要素チェック）の問題。part＝大問、n＝チェックの数（要素＋答えの形）
+  kijutsu: tests.flatMap((t) => t.parts.flatMap((p) => (p.kijutsu ?? []).map((k) => ({ id: k.id, test: t.id, part: p.no, q: k.q, n: k.elements.length + 1 })))),
 };
 
 const files = { "index.json": index, ...Object.fromEntries(tests.map((t) => [`${t.id}.json`, t])) };

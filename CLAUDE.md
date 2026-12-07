@@ -14,7 +14,7 @@
   - **過去問の本文・選択肢は git に入れない**。下書き `private/kokugo/draft/<学校>-<年>-<回>.json`（`python -I scripts/kokugo/pdf-draft.py <PDF> <出力>`。文字の取れる PDF のみ）と、正解・わな・ダメな部分・型・解説 `private/kokugo/<学校>/<年>-<回>.json`（手で書く）から `npm run kokugo` が `public/api/kokugo/`（手元用・git 管理外）と `private/kokugo/upload.sql` を作る
   - 本番は `functions/api/kokugo/[file].ts` が D1 の `private_files` 表から返す（ログインした人だけ）。本番へ入れるのは `npm run kokugo:upload`（D1 へ書くので、保護者に確認してから）
   - 問題を足すときは、解答を見る前に解いてから正解と照らし、わな＝いちばん迷う不正解を選ぶ。「適当でないもの」「二つ選び」は入れない。解説は自作の短い文
-  - 記述（要素チェック。メニュー「入試の問題」、`/kokugo/kijutsu`、`components/kokugo/KijutsuApp.tsx`）：同じ `private/kokugo/<学校>/<年>-<回>.json` の `kijutsu`（q・要素 elements［role・text・hint］・解答例 example・解説 note・条件 conditions。すべて自作の文で、公式の解答は照らすだけ）。紙に書いてから要素ごとに〇×をつけ、ぜんぶ〇＝〇、半分以上＝△。記録は `kokugo-kijutsu:v1`
+  - 記述（要素チェック。メニュー「入試の問題」、`/kokugo/kijutsu`、`components/kokugo/KijutsuApp.tsx`）：同じ `private/kokugo/<学校>/<年>-<回>.json` の `kijutsu`（q・要素 elements［role・text・hint。1つの要素にポイントは1つ］・答えの形 form［文の終わり・条件］・解答例 example・解説 note・条件 conditions。すべて自作の文で、公式の解答は照らすだけ）。紙に書いてから要素と答えの形に〇×をつけ、ぜんぶ〇＝〇、半分以上＝△。要素の数は書く前には見せない。記録は `kokugo-kijutsu:v1`
   - 語彙（`/kokugo/goi`、渋幕対策とは別）：`content/kokugo/goi/list.csv`（保護者の語彙リスト Excel から `python -I scripts/kokugo/goi-import.py <xlsx>` で取りこむ。まだない語だけ足し、直した行は書きかえない）と `extra.csv`（物語のことば・まちがえやすい意味の追加分）。用例は語の入るところを ● にするか、文の中の形を 〔気をもん〕だ のように書く。記録は `kokugo-goi:v1`（「語id@imi／bun」）
   - 文学史（`/kokugo/bungakushi`）：`content/kokugo/bungaku/works.csv`・`authors.csv`。記録は `kokugo-bungaku:v1`
     - 師弟関係の図（メニュー「見て覚える」、`components/kokugo/LineageView.tsx`）：`content/kokugo/bungaku/lineage.json`（人ごとに name・desc・rel・children。説明は自作）。赤い紙でかくしてタップでめくる。記録は `kokugo-lineage:v1`（「図id@かくし方」ごとの × の一覧）

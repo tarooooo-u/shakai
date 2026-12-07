@@ -40,6 +40,8 @@ export type KijutsuQuestion = {
   /** 字数・範囲・文末などの条件 */
   conditions: string[];
   elements: KijutsuElement[];
+  /** 答えの形（文の終わり・字数・範囲など）。要素といっしょに〇×をつける */
+  form: string;
   example: string;
   note: string;
 };
@@ -55,7 +57,7 @@ export type KokugoIndex = {
     tests: { id: string; year: number; round: number; label: string; parts: { no: number; kind: string; title: string; ids: string[] }[] }[];
   }[];
   questions: { id: string; test: string; types: RuleId[] }[];
-  /** 記述ドリルの問題（n＝要素の数） */
+  /** 記述ドリルの問題（n＝チェックの数：要素＋答えの形） */
   kijutsu?: { id: string; test: string; part: number; q: number; n: number }[];
 };
 
