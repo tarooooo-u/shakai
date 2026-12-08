@@ -209,8 +209,18 @@ async function prepareImage(src) {
 
 // ───── 単元ごとに読む ─────
 
-/** 出典の番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）。並べるのに使う */
-const sourceNo = (s) => (String(s).match(/(\d+)-(\d+)\s*$/) ?? [0, 999, 999]).slice(1).map(Number);
+/**
+ * 並べる順。必勝手筋は番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）、
+ * 入試は年度の古い順（「渋谷教育学園幕張 2026年 1次 大問1」→ [2026, 1, 1]。上が古く、下が新しい）
+ */
+function sourceNo(s) {
+  const t = String(s);
+  const book = t.match(/(\d+)-(\d+)\s*$/);
+  if (book) return [Number(book[1]), Number(book[2]), 0];
+  const year = t.match(/(\d{4})年/);
+  if (year) return [Number(year[1]), Number(t.match(/(\d+)次/)?.[1] ?? 0), Number(t.match(/大問\s*(\d+)/)?.[1] ?? 0)];
+  return [999, 999, 999];
+}
 /** 画面に出す出典（「必勝手筋」の字はとる） */
 const sourceLabel = (s) =>
   String(s ?? "")
