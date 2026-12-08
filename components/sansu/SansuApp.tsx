@@ -16,7 +16,7 @@ import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 type Overlay = { kind: "drill"; cards: ZukeiCard[] } | { kind: "result"; cards: ZukeiCard[]; grades: Record<string, Grade> } | null;
 
 /**
- * 算数ドリル（/sansu）。いまは図形（平面図形・立体図形）の必勝手筋。
+ * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
  * 難易度 A〜D（と入試）ごとに、全部の問題を卒業（〇が2回続く）するのが目標。
  */
@@ -222,7 +222,7 @@ function Dashboard({ data, progress, onNavigate, onStart }: { data: ZukeiData; p
 
       <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-bold">図形の必勝手筋　ぜんぶ卒業まで</h2>
+          <h2 className="font-bold">算数　ぜんぶ卒業まで</h2>
           <span className="text-2xl font-bold tabular-nums text-accent">{pct(all)}%</span>
         </div>
         <Bar c={all} className="h-3" />

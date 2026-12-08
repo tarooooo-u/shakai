@@ -12,7 +12,7 @@ import { startSync } from "./sync";
  * - 教科ごとのコードは 社会＝components/・lib/・content/ の直下（もとからの場所）、理科＝各フォルダの rika/
  * - 国語（/kokugo）は入試の選択肢の「迷う2択」。コードは各フォルダの kokugo/、記録は kokugo-progress:v1。
  *   過去問の本文をふくむデータは git に入れない（private/kokugo → D1 → /api/kokugo/*.json）
- * - 算数（/sansu）は図形（平面・立体）のドリル。コードは各フォルダの sansu/、記録は sansu-progress:v1。
+ * - 算数（/sansu）は図形（平面・立体）と場合の数（渋幕の入試）のドリル。コードは各フォルダの sansu/、記録は sansu-progress:v1。
  *   問題は算数マスター（../20261009_算数マスター）の md と問題集のスキャン画像。git に入れない（D1・R2 → /api/sansu/）
  */
 export const SUBJECTS = ["sansu", "kokugo", "rika", "shakai"] as const;

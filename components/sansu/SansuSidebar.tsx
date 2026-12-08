@@ -122,6 +122,9 @@ export default function SansuSidebar({
       <Item {...nav} to={{ kind: "unit", unit: "heimen" }} mark="△" label="平面図形" />
       <Item {...nav} to={{ kind: "unit", unit: "rittai" }} mark="□" label="立体図形" />
 
+      <Heading collapsed={collapsed}>入試の問題</Heading>
+      <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
+
       <Heading collapsed={collapsed}>じぶんの問題</Heading>
       <Item {...nav} to={{ kind: "retired" }} mark="✓" label="もう出さない問題" count={retiredCount} tone="text-ok" />
 
