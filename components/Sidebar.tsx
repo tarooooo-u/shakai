@@ -1,6 +1,6 @@
 "use client";
 
-import { KANJI_WORDS, MAP_SETS, QUESTIONS, SEIGO, SHEETS } from "@/data";
+import { KANJI_WORDS, KIJUTSU, MAP_SETS, QUESTIONS, SEIGO, SHEETS } from "@/data";
 import { useFavorites } from "@/lib/favorites";
 import { createLocalStore } from "@/lib/localStore";
 import { isRetired, needsReview, type Progress } from "@/lib/progress";
@@ -22,6 +22,7 @@ export type Page =
   | { kind: "mapsets" }
   | { kind: "kanji" }
   | { kind: "seigo" }
+  | { kind: "kijutsu" }
   | { kind: "sheets" }
   | { kind: "all" }
   | { kind: "credits" };
@@ -192,8 +193,9 @@ export default function Sidebar({
       {KANJI_WORDS.length > 0 && <Heading collapsed={collapsed}>書く</Heading>}
       {KANJI_WORDS.length > 0 && <Item {...nav} to={{ kind: "kanji" }} mark="書" label="漢字ドリル" count={KANJI_WORDS.length} />}
 
-      {SEIGO.length > 0 && <Heading collapsed={collapsed}>入試の形</Heading>}
+      {(SEIGO.length > 0 || KIJUTSU.length > 0) && <Heading collapsed={collapsed}>入試の形</Heading>}
       {SEIGO.length > 0 && <Item {...nav} to={{ kind: "seigo" }} mark="正" label="正誤ドリル" count={SEIGO.length} />}
+      {KIJUTSU.length > 0 && <Item {...nav} to={{ kind: "kijutsu" }} mark="記" label="記述ドリル" count={KIJUTSU.length} />}
 
       {(MAP_SETS.length > 0 || SHEETS.length > 0) && <Heading collapsed={collapsed}>地図・データ</Heading>}
       {MAP_SETS.length > 0 && <Item {...nav} to={{ kind: "mapsets" }} mark="図" label="白地図ドリル" count={MAP_SETS.length} />}

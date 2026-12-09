@@ -59,6 +59,7 @@ next-env.d.ts
 /data/sheets.generated.json
 /data/kanji.generated.json
 /data/seigo.generated.json
+/data/kijutsu.generated.json
 /data/rika/*.generated.json
 # 国語：過去問の本文をふくむので、手元で使うコピーも入れない（scripts/kokugo/build-kokugo.mjs が作る）
 /public/api/

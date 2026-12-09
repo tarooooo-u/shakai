@@ -14,6 +14,14 @@ import type { KanjiWord } from "@/lib/kanji";
 // content/seigo/statements.csv から scripts/build-seigo.mjs が生成する
 import seigoData from "./seigo.generated.json";
 import type { SeigoStatement } from "@/lib/seigo";
+// content/kijutsu/questions.json から scripts/build-kijutsu.mjs が生成する
+import kijutsuData from "./kijutsu.generated.json";
+import type { KijutsuQuestion } from "@/lib/kijutsu";
+
+// 記述ドリルの問題
+export const KIJUTSU = kijutsuData as KijutsuQuestion[];
+
+export const KIJUTSU_BY_ID = new Map(KIJUTSU.map((q) => [q.id, q]));
 
 // 正誤ドリルの文
 export const SEIGO = seigoData as SeigoStatement[];

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { KANJI_BY_ID, KANJI_WORDS, MAP_SETS, PLACES, PLACE_BY_ID, QUESTIONS, QUESTION_BY_ID, SEIGO, SEIGO_BY_ID, SHEETS } from "@/data";
 import { kanjiChoices, kanjiKey, kanjiTargets, type KanjiField, type KanjiMode, type KanjiRun } from "@/lib/kanji";
 import { useFavorites } from "@/lib/favorites";
@@ -27,6 +27,7 @@ import KanjiPage from "./KanjiPage";
 import KanjiQuiz from "./KanjiQuiz";
 import SeigoPage from "./SeigoPage";
 import SeigoQuiz from "./SeigoQuiz";
+import KijutsuPage from "./KijutsuPage";
 import MapSetQuiz from "./MapSetQuiz";
 import MapSetsPage from "./MapSetsPage";
 import SheetView from "./SheetView";
@@ -84,6 +85,9 @@ function Main({ profile }: { profile: Profile }) {
   const [page, setPage] = useState<Page>({ kind: "home" });
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // 記述ドリルは画面の中で解くので、解いているあいだだけメニューをしまう
+  const [kijutsuFocus, setKijutsuFocus] = useState(false);
+  const onKijutsuFocus = useCallback((on: boolean) => setKijutsuFocus(on), []);
   // 同じ問題セットで再スタートしたときに Quiz の状態をリセットするため
   const [runKey, setRunKey] = useState(0);
 
@@ -182,7 +186,7 @@ function Main({ profile }: { profile: Profile }) {
   const back = () => show(null);
   // 演習中（問題・白地図ドリル・漢字ドリル）はメニューをしまう
   const focus =
-    overlay?.kind === "quiz" || overlay?.kind === "mapquiz" || overlay?.kind === "kanjiquiz" || overlay?.kind === "seigoquiz" || overlay?.kind === "barquiz";
+    overlay?.kind === "quiz" || overlay?.kind === "mapquiz" || overlay?.kind === "kanjiquiz" || overlay?.kind === "seigoquiz" || overlay?.kind === "barquiz" || (!overlay && page.kind === "kijutsu" && kijutsuFocus);
 
   const content = (() => {
     if (overlay?.kind === "quiz") {
@@ -431,6 +435,8 @@ function Main({ profile }: { profile: Profile }) {
         return <KanjiPage progress={progress} onStart={startKanji} />;
       case "seigo":
         return <SeigoPage progress={progress} onStart={startSeigo} />;
+      case "kijutsu":
+        return <KijutsuPage onFocus={onKijutsuFocus} />;
       case "sheets":
         return <SheetsPage onOpen={(id) => show({ kind: "sheet", id })} onQuiz={(id) => startBar(id)} quizProgress={progress} />;
       case "credits":
