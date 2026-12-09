@@ -23,7 +23,8 @@
     "map": "node scripts/update-map.mjs",
     "map:world": "node scripts/update-map-world.mjs",
     "agri": "node scripts/update-agri.mjs",
-    "industry": "node scripts/update-industry.mjs"
+    "industry": "node scripts/update-industry.mjs",
+    "industry:prefs": "node scripts/update-industry-prefs.mjs"
   },
   "dependencies": {
     "next": "16.3.8",

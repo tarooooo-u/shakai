@@ -35,6 +35,7 @@ export const THEMES = [
   { tag: "雨温図", label: "雨温図", mark: "雨" },
   { tag: "人物", label: "人物", mark: "人" },
   { tag: "写真", label: "写真・絵で答える", mark: "写" },
+  { tag: "開成対策", label: "開成対策（地図・統計）", mark: "開" },
 ].filter((t) => QUESTIONS.some((q) => q.tags.includes(t.tag)));
 
 const CATEGORY_MARK: Record<Category, string> = { history: "歴", geography: "地", civics: "公", current: "時" };
