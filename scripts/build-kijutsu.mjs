@@ -39,7 +39,15 @@ for (const [i, q] of list.entries()) {
   if (!q.note?.trim()) err("note（解説）が空");
   const m = q.material;
   if (m) {
-    if (!m.text && !m.table && !m.items) err("material には text・table・items のどれかを書く");
+    if (!m.text && !m.table && !m.items && !m.bars) err("material には text・table・items・bars のどれかを書く");
+    if (m.bars) {
+      const n = m.bars.series?.length ?? 1;
+      if (!Array.isArray(m.bars.rows) || !m.bars.rows.length) err("material.bars.rows が空");
+      for (const r of m.bars.rows ?? []) {
+        if (!Array.isArray(r) || typeof r[0] !== "string" || r.length !== n + 1 || r.slice(1).some((v) => typeof v !== "number"))
+          err(`material.bars.rows の行は [見出し, 数字×${n}]：${JSON.stringify(r)}`);
+      }
+    }
     if (m.table && (!Array.isArray(m.table) || m.table.some((r) => !Array.isArray(r)))) err("material.table は行の配列（[[見出し…], [値…]]）");
   }
   for (const id of q.related ?? []) if (!QUESTION_IDS.has(id)) err(`related の ${id} という問題がない`);

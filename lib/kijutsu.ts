@@ -28,6 +28,8 @@ export type KijutsuMaterial = {
   table?: string[][];
   /** 箇条書き */
   items?: string[];
+  /** 棒グラフ：rows は [見出し, 値, (2つ目の系列の値)…]。series は系列の名前（2つ以上のとき） */
+  bars?: { unit?: string; series?: string[]; max?: number; rows: [string, ...number[]][] };
   note?: string;
 };
 

@@ -213,8 +213,52 @@ function Material({ m }: { m: KijutsuMaterial }) {
           </table>
         </div>
       )}
+      {m.bars && <Bars b={m.bars} />}
       {m.note && <p className="text-xs text-muted">{m.note}</p>}
     </figure>
+  );
+}
+
+const BAR_COLORS = ["bg-accent", "bg-sky-500", "bg-emerald-500"];
+
+/** 棒グラフ（横向き）。行ごとに系列の数だけ棒を並べる */
+function Bars({ b }: { b: NonNullable<KijutsuMaterial["bars"]> }) {
+  const max = b.max ?? Math.max(...b.rows.flatMap((r) => r.slice(1) as number[]));
+  const series = b.series ?? [""];
+  return (
+    <div className="space-y-2">
+      {b.series && (
+        <div className="flex flex-wrap gap-3 text-xs">
+          {b.series.map((s, i) => (
+            <span key={s} className="flex items-center gap-1">
+              <span className={`inline-block h-3 w-3 rounded-sm ${BAR_COLORS[i % BAR_COLORS.length]}`} />
+              {s}
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="space-y-1.5">
+        {b.rows.map(([label, ...vals]) => (
+          <div key={label} className="flex items-center gap-2">
+            <span className="w-24 shrink-0 text-xs leading-tight">{label}</span>
+            <div className="min-w-0 flex-1 space-y-0.5">
+              {series.map((_, i) => {
+                const v = vals[i] as number;
+                return (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <div className={`h-3 rounded-sm ${BAR_COLORS[i % BAR_COLORS.length]}`} style={{ width: `${Math.max(0.5, (v / max) * 85)}%` }} />
+                    <span className="shrink-0 text-xs tabular-nums">
+                      {v.toLocaleString()}
+                      {b.unit}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
