@@ -2,10 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { LEVEL_LABEL, type ZukeiCard, type ZukeiUnit } from "@/lib/sansu/data";
-import { recordSansu, retireSansu, useSansuProgress } from "@/lib/sansu/progress";
-import { isRetired } from "@/lib/progress";
+import { isDone, nextOpen, recordSansu, SANSU_STATUS_LABEL, sansuStatus, useSansuProgress, type SansuStatus } from "@/lib/sansu/progress";
 import type { Grade } from "@/lib/types";
-import { BarButton, BottomBar, GradeMark, RetireButton, StatusBadge } from "../ui";
+import { BarButton, BottomBar, GradeMark } from "../ui";
 
 /** 算数マスターの md から作った HTML（問題・解き方）。画像は横いっぱい */
 export function CardHtml({ html, className = "" }: { html: string; className?: string }) {
@@ -32,30 +31,38 @@ function Block({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** 図形のドリル：問題を見て紙に解く → 答えを見る → 入口・解き方を読んで 〇△× */
-export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCard[]; units: ZukeiUnit[]; onFinish: (grades: Record<string, Grade>) => void }) {
+export const SANSU_STATUS_STYLE: Record<SansuStatus, string> = {
+  new: "border-line text-muted",
+  review: "border-ng/50 text-ng",
+  done: "border-ok/50 bg-ok/10 text-ok",
+};
+
+/**
+ * 図形のドリル：問題を見て紙に解く → 答えを見る → 入口・解き方を読んで 〇△×。
+ * cards は開いた一覧の問題（その順）。start の問題から始め、「次へ」で一覧の次の「まだ消えていない」問題へ。
+ * 一覧の最後まで来たら「一覧にもどる」。結果の画面はない
+ */
+export default function SansuDrill({ cards, start, units, onExit }: { cards: ZukeiCard[]; start: number; units: ZukeiUnit[]; onExit: () => void }) {
   const progress = useSansuProgress();
-  const [i, setI] = useState(0);
+  const [i, setI] = useState(start);
   const [shown, setShown] = useState(false);
-  const [grades, setGrades] = useState<Record<string, Grade>>({});
   const [graded, setGraded] = useState<Grade | null>(null);
   const card = cards[i];
   const unit = units.find((u) => u.id === card.unit);
   const entrance = (name: string) => unit?.entrances.find((e) => e.name === name);
-  const retired = isRetired(progress[card.id]);
-
-  const last = i + 1 >= cards.length;
+  const status = sansuStatus(progress[card.id]);
+  const left = cards.filter((c) => !isDone(progress[c.id])).length;
+  const following = nextOpen(cards, i, progress);
 
   // 〇△× をつけてもその問題にとどまり、解き方を読み終えたら「次へ」で進む
   const grade = (g: Grade) => {
     recordSansu(card.id, g);
-    setGrades({ ...grades, [card.id]: g });
     setGraded(g);
   };
 
   const next = () => {
-    if (last) return onFinish(grades);
-    setI(i + 1);
+    if (following < 0) return onExit();
+    setI(following);
     setShown(false);
     setGraded(null);
     window.scrollTo(0, 0);
@@ -64,11 +71,11 @@ export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCar
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => onFinish(grades)} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-muted hover:text-ink">
+        <button type="button" onClick={onExit} className="min-h-11 rounded-xl px-2 text-sm font-semibold text-muted hover:text-ink">
           ✕ 終了
         </button>
         <span className="ml-auto text-sm tabular-nums text-muted">
-          {i + 1} / {cards.length}
+          この一覧の のこり {left}問
         </span>
       </div>
 
@@ -76,7 +83,7 @@ export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCar
         <span className="rounded-lg bg-accent px-2 py-0.5 font-bold text-accent-ink">{LEVEL_LABEL[card.level]}</span>
         <span>{unit?.name}</span>
         <span>{card.source}</span>
-        <StatusBadge record={progress[card.id]} />
+        {!graded && <span className={`rounded-lg border px-1.5 py-0.5 ${SANSU_STATUS_STYLE[status]}`}>{SANSU_STATUS_LABEL[status]}</span>}
       </div>
 
       <CardHtml html={card.problem} className="rounded-2xl border border-line bg-surface p-3 sm:p-4" />
@@ -153,14 +160,14 @@ export default function SansuDrill({ cards, units, onFinish }: { cards: ZukeiCar
                 <span className="text-sm text-muted">
                   自分の答え：
                   <GradeMark grade={graded} /> <span className="font-bold">{GRADES.find((x) => x.g === graded)?.label}</span>
+                  {graded === "ok" && <span className="ml-2 font-bold text-ok">この問題は消えたよ</span>}
                 </span>
               ) : (
                 <span className="text-sm text-muted">自分の答えはどうだった？</span>
               )}
-              <RetireButton on={retired} onClick={() => retireSansu(card.id, !retired)} />
             </div>
             {graded ? (
-              <BarButton onClick={next}>{last ? "けっかを見る" : "次へ"}</BarButton>
+              <BarButton onClick={next}>{following < 0 ? "一覧にもどる" : "次へ"}</BarButton>
             ) : (
               <div className="grid grid-cols-3 gap-2.5">
                 {GRADES.map(({ g, mark, label, style }) => (

@@ -2,23 +2,25 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { leaveProfile, useCurrentProfile, useHydrated, type Profile } from "@/lib/profiles";
-import { isGraduated, isRetired, needsReview, statusOf, STATUS_LABEL, type Progress } from "@/lib/progress";
+import { streakDays } from "@/lib/activity";
+import type { Progress } from "@/lib/progress";
 import { LEVEL_LABEL, LEVEL_NOTE, useZukei, type Level, type UnitId, type ZukeiCard, type ZukeiData } from "@/lib/sansu/data";
-import { pickCards, retireSansu, useSansuProgress } from "@/lib/sansu/progress";
+import { SANSU_STATUS_LABEL, sansuStatus, useSansuDays, useSansuProgress } from "@/lib/sansu/progress";
 import { useAppBoot, useRememberSubject } from "@/lib/subjects";
-import type { Grade } from "@/lib/types";
+import DailyChart from "../DailyChart";
 import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { GradeMark } from "../ui";
-import SansuDrill from "./SansuDrill";
+import SansuDrill, { SANSU_STATUS_STYLE } from "./SansuDrill";
 import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 
-type Overlay = { kind: "drill"; cards: ZukeiCard[] } | { kind: "result"; cards: ZukeiCard[]; grades: Record<string, Grade> } | null;
+/** 解いている一覧と、どの問題から始めたか */
+type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | null;
 
 /**
  * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
- * 難易度 A〜D（と入試）ごとに、全部の問題を卒業（〇が2回続く）するのが目標。
+ * メニューで一覧を開き、問題を選んで解く。〇をつけたら消え、全部を消すのが目標（卒業の確認・おすすめ・結果の画面はない）。
  */
 export default function SansuApp() {
   const hydrated = useHydrated();
@@ -60,13 +62,11 @@ function Main({ profile }: { profile: Profile }) {
     setDrawerOpen(false);
     show(null);
   };
-  const start = (cards: ZukeiCard[]) => {
-    if (!cards.length) return;
+  const start = (cards: ZukeiCard[], at: number) => {
+    if (!cards[at]) return;
     setRunKey((k) => k + 1);
-    show({ kind: "drill", cards });
+    show({ kind: "drill", cards, start: at });
   };
-
-  const retiredCount = Object.values(progress).filter(isRetired).length;
 
   const content = (() => {
     if (state.status === "loading") return <p className="text-muted">読みこみ中…</p>;
@@ -75,27 +75,30 @@ function Main({ profile }: { profile: Profile }) {
     const data = state.data;
     if (overlay?.kind === "drill")
       return (
-        <SansuDrill
-          key={runKey}
-          cards={overlay.cards}
-          units={data.units}
-          onFinish={(grades) => show(Object.keys(grades).length ? { kind: "result", cards: overlay.cards, grades } : null)}
-        />
+        <SansuDrill key={runKey} cards={overlay.cards} start={overlay.start} units={data.units} onExit={() => show(null)} />
       );
-    if (overlay?.kind === "result") return <Result cards={overlay.cards} grades={overlay.grades} onBack={() => show(null)} />;
     switch (page.kind) {
       case "dashboard":
-        return <Dashboard data={data} progress={progress} onNavigate={navigate} onStart={start} />;
+        return <Dashboard data={data} progress={progress} onNavigate={navigate} />;
       case "unit":
-        return <UnitPage data={data} unit={page.unit} progress={progress} onNavigate={navigate} onStart={start} />;
-      case "level":
-        return <LevelPage data={data} unit={page.unit} level={page.level} progress={progress} onStart={start} />;
-      case "retired":
-        return <RetiredPage data={data} progress={progress} />;
+        return <UnitPage data={data} unit={page.unit} progress={progress} onNavigate={navigate} />;
+      case "level": {
+        const u = data.units.find((x) => x.id === page.unit);
+        const cards = data.cards.filter((c) => c.unit === page.unit && c.level === page.level);
+        const title = `${u?.name ?? ""}　${page.level === "入試" ? "入試の問題" : `難易度 ${page.level}`}`;
+        return <ListPage title={title} cards={cards} progress={progress} onStart={start} />;
+      }
+      case "entrance": {
+        const u = data.units.find((x) => x.id === page.unit);
+        const e = u?.entrances.find((x) => x.name === page.entrance);
+        // やさしい順（A→D→入試）。同じ難易度の中はデータの順
+        const cards = data.levels.flatMap((l) => data.cards.filter((c) => c.unit === page.unit && c.main === page.entrance && c.level === l));
+        return <ListPage title={`${u?.name ?? ""}　${e?.mark ?? ""}${page.entrance}`} sub={e?.question} cards={cards} progress={progress} onStart={start} />;
+      }
     }
   })();
 
-  const sidebar = { page, profile, retiredCount, onNavigate: navigate };
+  const sidebar = { page, profile, onNavigate: navigate };
   return (
     <div className="flex min-w-0 flex-1">
       <div className={`sticky top-0 hidden h-dvh shrink-0 ${focus ? "" : "md:block"}`}>
@@ -136,28 +139,47 @@ function Main({ profile }: { profile: Profile }) {
 
 // ───── 数える ─────
 
-type Count = { total: number; solved: number; graduated: number; review: number; check: number };
+type Count = { total: number; done: number; review: number; fresh: number };
 
 function countOf(cards: ZukeiCard[], progress: Progress): Count {
-  const c = { total: cards.length, solved: 0, graduated: 0, review: 0, check: 0 };
+  const c = { total: cards.length, done: 0, review: 0, fresh: 0 };
   for (const card of cards) {
-    const r = progress[card.id];
-    if (r) c.solved++;
-    if (isGraduated(r)) c.graduated++;
-    if (needsReview(r)) c.review++;
-    if (statusOf(r) === "check") c.check++;
+    const s = sansuStatus(progress[card.id]);
+    if (s === "done") c.done++;
+    else if (s === "review") c.review++;
+    else c.fresh++;
   }
   return c;
 }
 
-const pct = (c: Count) => (c.total ? Math.round((c.graduated / c.total) * 100) : 0);
+const pct = (c: Count) => (c.total ? Math.round((c.done / c.total) * 100) : 0);
 
+/** 消えた（緑）・要復習（赤）の帯 */
 function Bar({ c, className = "h-2" }: { c: Count; className?: string }) {
-  const solved = c.total ? ((c.solved - c.graduated) / c.total) * 100 : 0;
+  const w = (n: number) => `${c.total ? (n / c.total) * 100 : 0}%`;
   return (
     <span className={`flex overflow-hidden rounded-full bg-surface-2 ${className}`} aria-hidden="true">
-      <span className="block h-full bg-ok" style={{ width: `${c.total ? (c.graduated / c.total) * 100 : 0}%` }} />
-      <span className="block h-full bg-ok/30" style={{ width: `${Math.max(0, solved)}%` }} />
+      <span className="block h-full bg-ok" style={{ width: w(c.done) }} />
+      <span className="block h-full bg-ng/70" style={{ width: w(c.review) }} />
+    </span>
+  );
+}
+
+function Legend() {
+  return (
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+      <span className="flex items-center gap-1">
+        <span className="size-2.5 rounded-sm bg-ok" />
+        消えた
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="size-2.5 rounded-sm bg-ng/70" />
+        要復習（△×）
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="size-2.5 rounded-sm bg-surface-2" />
+        まだ
+      </span>
     </span>
   );
 }
@@ -167,6 +189,7 @@ function Rows({ children }: { children: ReactNode }) {
 }
 
 function Row({ mark, label, sub, c, onClick }: { mark: string; label: string; sub?: string; c: Count; onClick: () => void }) {
+  const left = c.total - c.done;
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-surface-2">
@@ -175,12 +198,9 @@ function Row({ mark, label, sub, c, onClick }: { mark: string; label: string; su
           <span className="block truncate font-bold">{label}</span>
           {sub && <span className="block truncate text-xs text-muted">{sub}</span>}
         </span>
-        {c.review > 0 && <span className="text-xs text-ng">復習 {c.review}</span>}
-        {c.check > 0 && <span className="text-xs text-ok">確認 {c.check}</span>}
+        {c.review > 0 && <span className="text-xs text-ng">要復習 {c.review}</span>}
         <Bar c={c} className="h-2 w-20" />
-        <span className="w-16 text-right text-xs tabular-nums text-muted">
-          {c.graduated}/{c.total}
-        </span>
+        <span className="w-16 text-right text-xs tabular-nums text-muted">{left ? `のこり ${left}` : "ぜんぶ！"}</span>
         <span aria-hidden="true" className="w-3 text-muted">
           ›
         </span>
@@ -189,103 +209,158 @@ function Row({ mark, label, sub, c, onClick }: { mark: string; label: string; su
   );
 }
 
-function StartButton({ children, sub, onClick, disabled }: { children: ReactNode; sub?: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className="flex min-h-14 flex-1 flex-col items-start justify-center rounded-2xl bg-accent px-4 py-2 text-left text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-40"
-    >
-      <span className="font-bold">{children}</span>
-      {sub && <span className="text-xs opacity-80">{sub}</span>}
-    </button>
-  );
-}
-
 const EXAM_DATE = new Date(2027, 1, 1);
 const DAY = 24 * 60 * 60 * 1000;
-const SESSION = 5;
 
 // ───── ダッシュボード ─────
 
-function Dashboard({ data, progress, onNavigate, onStart }: { data: ZukeiData; progress: Progress; onNavigate: (p: SansuPage) => void; onStart: (cards: ZukeiCard[]) => void }) {
-  const [now] = useState(() => Date.now());
-  const daysLeft = Math.ceil((EXAM_DATE.getTime() - now) / DAY);
-  const all = countOf(data.cards, progress);
+function Stat({ label, value, sub, tone }: { label: string; value: number; sub?: string; tone?: string }) {
   return (
-    <div className="space-y-7">
-      <header className="flex items-end justify-between gap-3">
-        <h1 className="text-2xl font-bold">ダッシュボード</h1>
-        {daysLeft > 0 && <p className="text-sm text-muted">入試まで あと {daysLeft}日</p>}
-      </header>
-
-      <section className="space-y-3 rounded-2xl border border-line bg-surface p-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h2 className="font-bold">算数　ぜんぶ卒業まで</h2>
-          <span className="text-2xl font-bold tabular-nums text-accent">{pct(all)}%</span>
-        </div>
-        <Bar c={all} className="h-3" />
-        <p className="text-sm text-muted">
-          全部 {all.total}問・卒業 {all.graduated}・解いた {all.solved}
-          {all.review > 0 && <span className="text-ng">・復習 {all.review}</span>}
-          {all.check > 0 && <span className="text-ok">・卒業の確認 {all.check}</span>}
-        </p>
-        <p className="text-xs text-muted">〇が2回続いたら卒業。卒業した問題も、14日・30日・60日後に「確認」でもう一度出るよ。</p>
-      </section>
-
-      {data.units.map((u) => {
-        const cards = data.cards.filter((c) => c.unit === u.id);
-        const c = countOf(cards, progress);
-        return (
-          <section key={u.id} className="space-y-3">
-            <div className="flex items-baseline justify-between gap-2">
-              <h2 className="text-lg font-bold">{u.name}</h2>
-              <button type="button" onClick={() => onNavigate({ kind: "unit", unit: u.id })} className="text-sm font-semibold text-accent hover:underline">
-                入口別も見る ›
-              </button>
-            </div>
-            <div className="flex gap-2">
-              <StartButton onClick={() => onStart(pickCards(cards, progress, SESSION))} sub={`復習 → 確認 → 続き（A から順に）`}>
-                おすすめの{SESSION}問を解く
-              </StartButton>
-            </div>
-            <LevelTable data={data} unit={u.id} progress={progress} onNavigate={onNavigate} />
-            <p className="text-right text-xs text-muted">
-              {u.name}：卒業 {c.graduated}/{c.total}（{pct(c)}%）
-            </p>
-          </section>
-        );
-      })}
+    <div className="rounded-2xl border border-line bg-surface px-4 py-3">
+      <div className="text-xs text-muted">{label}</div>
+      <div className={`text-2xl font-bold tabular-nums ${tone ?? ""}`}>
+        {value.toLocaleString()}
+        {sub && <span className="ml-1 text-sm font-semibold text-muted">{sub}</span>}
+      </div>
     </div>
   );
 }
 
-/** 難易度 A〜D・入試ごとの卒業の表。押すとその難易度の問題の一覧へ */
-function LevelTable({ data, unit, progress, onNavigate }: { data: ZukeiData; unit: UnitId; progress: Progress; onNavigate: (p: SansuPage) => void }) {
+/** 分野ごとの「消えた」割合のリング。内側の細い輪は、要復習もふくめた「解いた」割合 */
+function Ring({ label, c, onClick }: { label: string; c: Count; onClick: () => void }) {
+  const r = 26;
+  const C = 2 * Math.PI * r;
+  const done = c.total ? c.done / c.total : 0;
+  const seen = c.total ? (c.total - c.fresh) / c.total : 0;
   return (
-    <Rows>
-      {data.levels.map((level) => {
-        const cards = data.cards.filter((c) => c.unit === unit && c.level === level);
-        if (!cards.length) return null;
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-2.5 rounded-2xl border border-line bg-surface px-3 py-3 text-left transition-colors hover:border-accent/60"
+    >
+      <svg viewBox="0 0 64 64" className="size-12 shrink-0 lg:size-16" role="img" aria-label={`${label} 消えた ${Math.round(done * 100)}%`}>
+        <circle cx="32" cy="32" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="7" />
+        <circle cx="32" cy="32" r={r - 7} fill="none" stroke="var(--accent)" strokeOpacity="0.35" strokeWidth="2.5" strokeDasharray={`${(2 * Math.PI * (r - 7) * seen).toFixed(1)} 999`} transform="rotate(-90 32 32)" />
+        {done > 0 && (
+          <circle cx="32" cy="32" r={r} fill="none" stroke="var(--ok)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${(C * done).toFixed(1)} ${C.toFixed(1)}`} transform="rotate(-90 32 32)" />
+        )}
+        <text x="32" y="37" textAnchor="middle" fontSize="14" fontWeight="700" fill="var(--ink)">
+          {Math.round(done * 100)}%
+        </text>
+      </svg>
+      <div className="min-w-0">
+        <div className="font-bold">{label}</div>
+        <div className="text-[11px] whitespace-nowrap text-muted tabular-nums">
+          消えた {c.done}/{c.total}
+        </div>
+        <div className="text-[11px] whitespace-nowrap text-muted tabular-nums">要復習 {c.review}</div>
+      </div>
+    </button>
+  );
+}
+
+function Dashboard({ data, progress, onNavigate }: { data: ZukeiData; progress: Progress; onNavigate: (p: SansuPage) => void }) {
+  const [now] = useState(() => Date.now());
+  const days = useSansuDays();
+  const daysLeft = Math.ceil((EXAM_DATE.getTime() - now) / DAY);
+  const all = countOf(data.cards, progress);
+  // 算数だけの日ごとの記録（sansu-days:v1）は 2026-12-14 から。その前は問題ごとの最後に解いた日で数える
+  const streak = streakDays(
+    days,
+    data.cards.flatMap((c) => (progress[c.id] ? [progress[c.id].last] : [])),
+    now,
+  );
+  return (
+    <div className="space-y-5">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 className="text-2xl font-bold sm:text-3xl">ダッシュボード</h1>
+        {daysLeft > 0 && (
+          <p className="text-sm text-muted">
+            入試まで あと <b className="text-xl text-ink tabular-nums">{daysLeft}</b> 日
+          </p>
+        )}
+      </header>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <Stat label="消えた" value={all.done} sub={`/ ${all.total}`} tone="text-ok" />
+        <Stat label="のこり" value={all.total - all.done} />
+        <Stat label="要復習（△×）" value={all.review} tone="text-ng" />
+        <Stat label="れんぞく" value={streak} sub="日" tone="text-unsure" />
+      </div>
+      <p className="-mt-2 text-xs text-muted">〇をつけた問題は消えるよ。全部の問題を消すのが目標。</p>
+
+      <DailyChart days={days} now={now} />
+
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+        {data.units.map((u) => (
+          <Ring key={u.id} label={u.name} c={countOf(data.cards.filter((c) => c.unit === u.id), progress)} onClick={() => onNavigate({ kind: "unit", unit: u.id })} />
+        ))}
+      </div>
+
+      <LevelTable data={data} progress={progress} onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+/** 難易度×分野の表。押すとその難易度の問題の一覧へ */
+function LevelTable({ data, progress, onNavigate }: { data: ZukeiData; progress: Progress; onNavigate: (p: SansuPage) => void }) {
+  const cols = `3.5rem repeat(${data.units.length}, minmax(0, 1fr))`;
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
+      <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
+        <h2 className="text-sm font-bold">難易度別・分野別</h2>
+        <Legend />
+      </div>
+      <div className="grid gap-1 text-xs" style={{ gridTemplateColumns: cols }}>
+        <span />
+        {data.units.map((u) => (
+          <span key={u.id} className="truncate px-1 text-center font-bold text-muted">
+            {u.name}
+          </span>
+        ))}
+        {data.levels.map((level) => (
+          <LevelRow key={level} data={data} level={level} progress={progress} onNavigate={onNavigate} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function LevelRow({ data, level, progress, onNavigate }: { data: ZukeiData; level: Level; progress: Progress; onNavigate: (p: SansuPage) => void }) {
+  return (
+    <>
+      <span className="flex flex-col justify-center px-1">
+        <span className="font-bold">{LEVEL_LABEL[level]}</span>
+        <span className="text-[10px] text-muted">{LEVEL_NOTE[level]}</span>
+      </span>
+      {data.units.map((u) => {
+        const cards = data.cards.filter((c) => c.unit === u.id && c.level === level);
+        if (!cards.length) return <span key={u.id} className="flex min-h-12 items-center justify-center text-muted/50">－</span>;
+        const c = countOf(cards, progress);
         return (
-          <Row
-            key={level}
-            mark={LEVEL_LABEL[level]}
-            label={level === "入試" ? "入試の問題" : `難易度 ${level}`}
-            sub={LEVEL_NOTE[level]}
-            c={countOf(cards, progress)}
-            onClick={() => onNavigate({ kind: "level", unit, level })}
-          />
+          <button
+            key={u.id}
+            type="button"
+            onClick={() => onNavigate({ kind: "level", unit: u.id, level })}
+            className="flex min-h-12 flex-col justify-center gap-1 rounded-xl border border-line px-2 py-1.5 text-left transition-colors hover:border-accent/60"
+          >
+            <span className="flex items-baseline justify-between gap-1 tabular-nums">
+              <b className={c.done === c.total ? "text-ok" : ""}>{c.done === c.total ? "ぜんぶ！" : `${pct(c)}%`}</b>
+              <span className="text-[10px] text-muted">
+                {c.done}/{c.total}
+              </span>
+            </span>
+            <Bar c={c} className="h-1.5" />
+          </button>
         );
       })}
-    </Rows>
+    </>
   );
 }
 
 // ───── 単元のページ（難易度別・入口別） ─────
 
-function UnitPage({ data, unit, progress, onNavigate, onStart }: { data: ZukeiData; unit: UnitId; progress: Progress; onNavigate: (p: SansuPage) => void; onStart: (cards: ZukeiCard[]) => void }) {
+function UnitPage({ data, unit, progress, onNavigate }: { data: ZukeiData; unit: UnitId; progress: Progress; onNavigate: (p: SansuPage) => void }) {
   const u = data.units.find((x) => x.id === unit);
   if (!u) return null;
   const cards = data.cards.filter((c) => c.unit === unit);
@@ -296,28 +371,38 @@ function UnitPage({ data, unit, progress, onNavigate, onStart }: { data: ZukeiDa
         <h1 className="text-2xl font-bold">{u.name}</h1>
         <Bar c={c} className="h-3" />
         <p className="text-sm text-muted">
-          全部 {c.total}問・卒業 {c.graduated}（{pct(c)}%）・解いた {c.solved}
-          {c.review > 0 && <span className="text-ng">・復習 {c.review}</span>}
+          全部 {c.total}問・消えた {c.done}（{pct(c)}%）・のこり {c.total - c.done}
+          {c.review > 0 && <span className="text-ng">・要復習 {c.review}</span>}
         </p>
       </header>
-      <div className="flex">
-        <StartButton onClick={() => onStart(pickCards(cards, progress, SESSION))} sub="復習 → 確認 → 続き（A から順に）">
-          おすすめの{SESSION}問を解く
-        </StartButton>
-      </div>
 
       <section className="space-y-2">
         <h2 className="font-bold">難易度別</h2>
-        <LevelTable data={data} unit={unit} progress={progress} onNavigate={onNavigate} />
+        <Rows>
+          {data.levels.map((level) => {
+            const lc = cards.filter((x) => x.level === level);
+            if (!lc.length) return null;
+            return (
+              <Row
+                key={level}
+                mark={LEVEL_LABEL[level]}
+                label={level === "入試" ? "入試の問題" : `難易度 ${level}`}
+                sub={LEVEL_NOTE[level]}
+                c={countOf(lc, progress)}
+                onClick={() => onNavigate({ kind: "level", unit, level })}
+              />
+            );
+          })}
+        </Rows>
       </section>
 
       <section className="space-y-2">
         <h2 className="font-bold">入口別（メインの入口）</h2>
-        <p className="text-sm text-muted">押すと、その入口の問題を{SESSION}問（やさしい順）解くよ。</p>
         <Rows>
           {u.entrances.map((e) => {
             const es = cards.filter((x) => x.main === e.name);
-            return <Row key={e.name} mark={e.mark} label={e.name} sub={e.question} c={countOf(es, progress)} onClick={() => onStart(pickCards(es, progress, SESSION))} />;
+            if (!es.length) return null;
+            return <Row key={e.name} mark={e.mark} label={e.name} sub={e.question} c={countOf(es, progress)} onClick={() => onNavigate({ kind: "entrance", unit, entrance: e.name })} />;
           })}
         </Rows>
       </section>
@@ -325,61 +410,56 @@ function UnitPage({ data, unit, progress, onNavigate, onStart }: { data: ZukeiDa
   );
 }
 
-// ───── 難易度のページ（問題の一覧） ─────
+// ───── 問題の一覧（難易度別・入口別） ─────
 
-const STATUS_STYLE: Record<string, string> = {
-  new: "border-line text-muted",
-  learning: "border-unsure/50 text-unsure",
-  graduated: "border-ok/50 bg-ok/10 text-ok",
-  check: "border-ok/50 text-ok",
-  retired: "border-ok/40 text-ok/70",
-};
-
-function LevelPage({ data, unit, level, progress, onStart }: { data: ZukeiData; unit: UnitId; level: Level; progress: Progress; onStart: (cards: ZukeiCard[]) => void }) {
-  const u = data.units.find((x) => x.id === unit);
-  const cards = data.cards.filter((c) => c.unit === unit && c.level === level);
+function ListPage({ title, sub, cards, progress, onStart }: { title: string; sub?: string; cards: ZukeiCard[]; progress: Progress; onStart: (cards: ZukeiCard[], at: number) => void }) {
   const c = countOf(cards, progress);
-  const review = cards.filter((x) => needsReview(progress[x.id]));
-  const fresh = cards.filter((x) => !progress[x.id]);
+  const firstOpen = cards.findIndex((x) => sansuStatus(progress[x.id]) !== "done");
+  // 入口別の一覧は難易度がまざるので、問題ごとに難易度も出す
+  const mixed = cards.some((x) => x.level !== cards[0]?.level);
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold">
-          {u?.name}　{level === "入試" ? "入試の問題" : `難易度 ${level}`}
-        </h1>
+        <h1 className="text-2xl font-bold">{title}</h1>
+        {sub && <p className="text-sm text-muted">問いかけ：{sub}</p>}
         <Bar c={c} className="h-3" />
         <p className="text-sm text-muted">
-          全部 {c.total}問・卒業 {c.graduated}（{pct(c)}%）・解いた {c.solved}
+          全部 {c.total}問・消えた {c.done}（{pct(c)}%）・のこり {c.total - c.done}
+          {c.review > 0 && <span className="text-ng">・要復習 {c.review}</span>}
         </p>
       </header>
-      <div className="flex flex-wrap gap-2">
-        <StartButton onClick={() => onStart(pickCards(cards, progress, SESSION))} sub="復習 → 確認 → 続き">
-          おすすめの{SESSION}問
-        </StartButton>
-        <StartButton onClick={() => onStart(review.slice(0, SESSION))} disabled={!review.length} sub={`△・× の問題 ${review.length}問`}>
-          復習だけ
-        </StartButton>
-        <StartButton onClick={() => onStart(fresh.slice(0, SESSION))} disabled={!fresh.length} sub={`まだの問題 ${fresh.length}問`}>
-          まだの問題
-        </StartButton>
-      </div>
+      {firstOpen >= 0 ? (
+        <button
+          type="button"
+          onClick={() => onStart(cards, firstOpen)}
+          className="flex min-h-14 w-full flex-col items-start justify-center rounded-2xl bg-accent px-4 py-2 text-left text-accent-ink transition-opacity hover:opacity-90"
+        >
+          <span className="font-bold">のこりの問題を解く</span>
+          <span className="text-xs opacity-80">一覧の上から、まだ消えていない問題を順に</span>
+        </button>
+      ) : (
+        <p className="rounded-2xl border-2 border-ok/50 bg-ok/10 px-4 py-3 text-center font-bold text-ok">ぜんぶ消えた！</p>
+      )}
       <section className="space-y-2">
         <h2 className="font-bold">問題の一覧</h2>
-        <p className="text-sm text-muted">押すと、その1問を解くよ。</p>
+        <p className="text-sm text-muted">押した問題から解くよ。「次へ」で、この一覧の次の まだ消えていない問題へ進む。</p>
         <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {cards.map((card) => {
+          {cards.map((card, i) => {
             const r = progress[card.id];
-            const s = statusOf(r);
+            const s = sansuStatus(r);
             return (
               <li key={card.id}>
                 <button
                   type="button"
-                  onClick={() => onStart([card])}
-                  className={`flex min-h-14 w-full flex-col items-start justify-center rounded-xl border-2 px-3 py-1.5 text-left hover:border-accent ${STATUS_STYLE[s]}`}
+                  onClick={() => onStart(cards, i)}
+                  className={`flex min-h-14 w-full flex-col items-start justify-center rounded-xl border-2 px-3 py-1.5 text-left hover:border-accent ${SANSU_STATUS_STYLE[s]}`}
                 >
-                  <span className="text-sm font-bold text-ink">{card.source.replace(/^.*?(\d+-\d+)$/, "$1")}</span>
+                  <span className="text-sm font-bold text-ink">
+                    {card.source.replace(/^.*?(\d+-\d+)$/, "$1")}
+                    {mixed && <span className="ml-1 text-xs font-normal text-muted">{LEVEL_LABEL[card.level]}</span>}
+                  </span>
                   <span className="text-xs">
-                    {r && !r.retired && <GradeMark grade={r.grade} />} {STATUS_LABEL[s]}
+                    {r && !r.retired && <GradeMark grade={r.grade} />} {SANSU_STATUS_LABEL[s]}
                   </span>
                 </button>
               </li>
@@ -390,70 +470,3 @@ function LevelPage({ data, unit, level, progress, onStart }: { data: ZukeiData; 
     </div>
   );
 }
-
-// ───── もう出さない問題 ─────
-
-function RetiredPage({ data, progress }: { data: ZukeiData; progress: Progress }) {
-  const cards = data.cards.filter((c) => isRetired(progress[c.id]));
-  return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">もう出さない問題</h1>
-      <p className="text-sm text-muted">「もう出さない」にした問題は、どの出し方でも出ないよ。「もどす」と、また出るようになる。</p>
-      {cards.length === 0 ? (
-        <p className="rounded-2xl border border-line bg-surface p-4 text-muted">まだないよ。答えを見たあとの「もう出さない」で入るよ。</p>
-      ) : (
-        <Rows>
-          {cards.map((c) => (
-            <li key={c.id} className="flex min-h-14 items-center gap-3 px-4 py-2 text-sm">
-              <span className="rounded-lg bg-accent px-2 py-0.5 text-xs font-bold text-accent-ink">{LEVEL_LABEL[c.level]}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold">{c.title}</span>
-                <span className="block truncate text-xs text-muted">
-                  {data.units.find((u) => u.id === c.unit)?.name}・{c.source}
-                </span>
-              </span>
-              <button
-                type="button"
-                onClick={() => retireSansu(c.id, false)}
-                className="min-h-10 shrink-0 rounded-xl border border-line px-3 text-xs font-bold text-muted hover:border-accent hover:text-accent"
-              >
-                もどす
-              </button>
-            </li>
-          ))}
-        </Rows>
-      )}
-    </div>
-  );
-}
-
-// ───── 結果 ─────
-
-function Result({ cards, grades, onBack }: { cards: ZukeiCard[]; grades: Record<string, Grade>; onBack: () => void }) {
-  const done = cards.filter((c) => grades[c.id]);
-  const ok = done.filter((c) => grades[c.id] === "ok").length;
-  return (
-    <div className="space-y-5">
-      <h1 className="text-2xl font-bold">おつかれさま！</h1>
-      <p className="text-lg">
-        {done.length}問中 <span className="font-bold text-ok">〇 {ok}問</span>
-      </p>
-      <Rows>
-        {done.map((c) => (
-          <li key={c.id} className="flex min-h-12 items-center gap-3 px-4 py-2 text-sm">
-            <GradeMark grade={grades[c.id]} />
-            <span className="min-w-0 flex-1 truncate">{c.title}</span>
-            <span className="shrink-0 text-xs text-muted">
-              {LEVEL_LABEL[c.level]}・{c.source}
-            </span>
-          </li>
-        ))}
-      </Rows>
-      <p className="text-sm text-muted">△・× の問題は、次の「おすすめ」で先に出るよ。</p>
-      <button type="button" onClick={onBack} className="min-h-14 w-full rounded-2xl bg-accent font-bold text-accent-ink hover:opacity-90">
-        もどる
-      </button>
-    </div>
-  );
-}
-

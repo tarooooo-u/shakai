@@ -24,7 +24,10 @@
   - 問題の正本は算数マスター（`../20261009_算数マスター` の `06_平面図形`・`07_立体図形`。`型一覧.md` と `問題/*.md`・`図/`）。ケアレスミス防止委員会と同じ md を読む。カードを直したら `npm run sansu`
   - 問題集（必勝手筋）のスキャン画像をふくむので **git にも静的ファイルにも入れない**。`scripts/sansu/build-zukei.mjs` が `public/api/sansu/`（手元用・git 管理外）と `private/sansu/upload.sql` を作る。本番は `functions/api/sansu/[[path]].ts` が JSON を D1（`private_files`）、画像を R2（`shakai-private` の `sansu/img/`）から返す（ログインした人だけ）。本番へ入れるのは `npm run sansu:upload`（保護者に確認してから）
   - 難易度は算数マスターの level（2〜5 → A〜D）。必勝手筋でない問題（駒東の入試・親が持ってきた問題）は「入試」
-  - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`。おすすめは △× → 確認の時期 → 練習中 → まだ（A から順）
+  - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`
+  - **ほかの教科とちがい、〇を1回つけたら「消えた」**（最後が〇なら消えた、△×なら要復習。卒業の確認・おすすめ・結果の画面・「もう出さない」はない。前に「もう出さない」にした問題は消えた扱い）。判定は `lib/sansu/progress.ts` の `sansuStatus`（共通の statusOf は使わない）
+  - メニューで一覧（難易度別・入口別）を開き、押した問題から解く。「次へ」で一覧の次の まだ消えていない問題へ、一覧の最後で「一覧にもどる」。全部を消すのが目標
+  - ダッシュボードの「まいにちの記録」は算数だけの `sansu-days:v1`（2026-12-14 から。ほかの教科とまとめた数は `days:v1`）
   - 一般公開するときは、この教科は家族だけに出すか、自作の問題に入れかえる
 - 画面は静的書き出し → Cloudflare Pages。サイト全体を Cloudflare Access（Zero Trust）で守り、許可したメールの人だけが開ける
 - 学習記録（`lib/progress.ts` など）は端末の localStorage に書き、`lib/sync.ts` がサーバー（Pages Functions `functions/api/sync.ts` ＋ D1）にも保存する

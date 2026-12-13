@@ -12,13 +12,13 @@ export type SansuPage =
   | { kind: "dashboard" }
   | { kind: "unit"; unit: UnitId }
   | { kind: "level"; unit: UnitId; level: Level }
-  | { kind: "retired" };
+  | { kind: "entrance"; unit: UnitId; entrance: string };
 
 // PC で「アイコンだけ」に縮めた状態（ほかの教科とは別に覚える）
 const collapsedStore = createLocalStore<boolean>("sansu-drill:sidebar-collapsed:v1", false);
 
-// 難易度のページを開いているときは、その単元を選んでいることにする
-const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "level" ? `unit:${p.unit}` : p.kind);
+// 難易度・入口のページを開いているときは、その単元を選んでいることにする
+const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "level" || p.kind === "entrance" ? `unit:${p.unit}` : p.kind);
 
 type NavProps = { page: SansuPage; collapsed: boolean; onNavigate: (page: SansuPage) => void };
 
@@ -65,14 +65,12 @@ export default function SansuSidebar({
   mode,
   page,
   profile,
-  retiredCount,
   onNavigate,
   onClose,
 }: {
   mode: "rail" | "drawer";
   page: SansuPage;
   profile: Profile;
-  retiredCount: number;
   onNavigate: (page: SansuPage) => void;
   onClose?: () => void;
 }) {
@@ -124,9 +122,6 @@ export default function SansuSidebar({
 
       <Heading collapsed={collapsed}>入試の問題</Heading>
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
-
-      <Heading collapsed={collapsed}>じぶんの問題</Heading>
-      <Item {...nav} to={{ kind: "retired" }} mark="✓" label="もう出さない問題" count={retiredCount} tone="text-ok" />
 
       <div className="mt-auto pt-3">
         <SyncStatus compact={collapsed} />
