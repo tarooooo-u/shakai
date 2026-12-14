@@ -131,7 +131,7 @@ function Main({ profile }: { profile: Profile }) {
             {profile.name}
           </button>
         </div>
-        <main className={`mx-auto w-full max-w-3xl px-4 sm:px-6 ${focus ? "py-3" : "py-5 sm:py-8"}`}>{content}</main>
+        <main className={`mx-auto w-full px-4 sm:px-6 ${focus ? "max-w-5xl py-3" : "max-w-3xl py-5 sm:py-8"}`}>{content}</main>
       </div>
     </div>
   );

@@ -1,18 +1,49 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { LEVEL_LABEL, type ZukeiCard, type ZukeiUnit } from "@/lib/sansu/data";
 import { isDone, nextOpen, recordSansu, SANSU_STATUS_LABEL, sansuStatus, useSansuProgress, type SansuStatus } from "@/lib/sansu/progress";
 import type { Grade } from "@/lib/types";
 import { BarButton, BottomBar, GradeMark } from "../ui";
 
-/** 算数マスターの md から作った HTML（問題・解き方）。画像は横いっぱい */
+/** 算数マスターの md から作った HTML（問題・解き方）。画像は横いっぱいで、タップすると画面いっぱいに大きく見られる */
 export function CardHtml({ html, className = "" }: { html: string; className?: string }) {
+  const [zoom, setZoom] = useState<string | null>(null);
+  useEffect(() => {
+    if (!zoom) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setZoom(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [zoom]);
   return (
-    <div
-      className={`leading-relaxed [&_b]:font-bold [&_h4]:mt-3 [&_h4]:font-bold [&_img]:my-2 [&_img]:w-full [&_img]:rounded-xl [&_img]:border [&_img]:border-line [&_img]:bg-white [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-1.5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-surface-2 [&_pre]:p-3 [&_pre]:text-sm [&_ul]:list-disc [&_ul]:pl-6 ${className}`}
-      dangerouslySetInnerHTML={{ __html: html }}
-    />
+    <>
+      <div
+        className={`leading-relaxed [&_b]:font-bold [&_h4]:mt-3 [&_h4]:font-bold [&_img]:my-2 [&_img]:w-full [&_img]:cursor-zoom-in [&_img]:rounded-xl [&_img]:border [&_img]:border-line [&_img]:bg-white [&_li]:my-1 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:my-1.5 [&_pre]:my-2 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-surface-2 [&_pre]:p-3 [&_pre]:text-sm [&_ul]:list-disc [&_ul]:pl-6 ${className}`}
+        onClick={(e) => {
+          const t = e.target as HTMLElement;
+          if (t instanceof HTMLImageElement) setZoom(t.currentSrc || t.src);
+        }}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
+      {zoom && (
+        <div
+          role="dialog"
+          aria-label="図を大きく見る"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2 sm:p-4"
+          onClick={() => setZoom(null)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={zoom} alt="" className="size-full object-contain" />
+          <button
+            type="button"
+            onClick={() => setZoom(null)}
+            className="absolute top-3 right-3 flex min-h-12 min-w-12 items-center justify-center rounded-full bg-white/90 px-4 text-base font-bold text-black shadow"
+          >
+            ✕ とじる
+          </button>
+        </div>
+      )}
+    </>
   );
 }
 
