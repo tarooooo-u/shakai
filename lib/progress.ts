@@ -16,6 +16,8 @@ export type QuestionRecord = {
   last: number;
   /** 「もう絶対に大丈夫」：二度と出さない（「もう出さない問題」の一覧からもどせる） */
   retired?: boolean;
+  /** 一度でも卒業したら true のまま（確認で △・× でも卒業は取り消さない） */
+  graduated?: boolean;
 };
 
 export type Progress = Record<string, QuestionRecord>;
@@ -34,17 +36,21 @@ export function solvedCount(profileId: string) {
 export function recordGrade(id: string, grade: Grade) {
   recordDay();
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: {
-      ...prev,
-      grade,
-      [grade]: prev[grade] + 1,
-      streak: grade === "ok" ? prev.streak + 1 : 0,
-      last: Date.now(),
-    },
-  });
+  store.set({ ...current, [id]: graded(current[id], grade) });
+}
+
+/** 前の記録に 〇△× を1つ足した記録（どの教科・ドリルでも使う。算数はのぞく） */
+export function graded<T extends QuestionRecord>(prev: T | undefined, grade: Grade, now = Date.now()): T {
+  const base = (prev ?? { ok: 0, unsure: 0, ng: 0, streak: 0 }) as T;
+  const streak = grade === "ok" ? base.streak + 1 : 0;
+  return {
+    ...base,
+    grade,
+    [grade]: base[grade] + 1,
+    streak,
+    last: now,
+    graduated: base.graduated === true || streak >= GRADUATE_STREAK || undefined,
+  };
 }
 
 /** 「もう出さない」の切りかえ（社会の一問一答の問題 id） */
@@ -73,8 +79,8 @@ export const notRetired = (record: QuestionRecord | undefined) => !isRetired(rec
 
 // ───── 卒業 ─────
 // 〇 が2回続いたら「卒業」。ふだんの出題からは外す。
-// 卒業した問題も、しばらくたったら「確認」として1回出す。〇ならまた卒業、△・× なら卒業を取り消し。
-// 確認で〇が続くほど、次の確認までの間をあける。
+// 卒業した問題も、しばらくたったら「確認」として1回出す。△・× でも卒業は取り消さない（graduated は true のまま）。
+// 確認で〇が続くほど、次の確認までの間をあける（△・× だったら次の確認はまた14日後）。
 
 export const GRADUATE_STREAK = 2;
 const DAY = 24 * 60 * 60 * 1000;
@@ -94,8 +100,9 @@ export const STATUS_LABEL: Record<Status, string> = {
 export function statusOf(record: QuestionRecord | undefined, now = Date.now()): Status {
   if (!record) return "new";
   if (record.retired) return "retired";
-  if (record.streak < GRADUATE_STREAK) return "learning";
-  const days = CHECK_AFTER_DAYS[Math.min(record.streak - GRADUATE_STREAK, CHECK_AFTER_DAYS.length - 1)];
+  if (!record.graduated && record.streak < GRADUATE_STREAK) return "learning";
+  const step = Math.max(0, record.streak - GRADUATE_STREAK);
+  const days = CHECK_AFTER_DAYS[Math.min(step, CHECK_AFTER_DAYS.length - 1)];
   return now - record.last >= days * DAY ? "check" : "graduated";
 }
 

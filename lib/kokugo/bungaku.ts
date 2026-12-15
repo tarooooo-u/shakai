@@ -4,7 +4,7 @@
 // 4択の問題をその場で作る。記録は「作品id@種類」「作家id@種類」ごと（例 w039@sakusha）。
 import data from "@/data/kokugo/bungaku.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
+import { graded, isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -187,11 +187,7 @@ export const retireBungaku = (id: string, on: boolean) => store.set(withRetired(
 
 export function recordBungaku(id: string, grade: Grade) {
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: { ...prev, grade, [grade]: prev[grade] + 1, streak: grade === "ok" ? prev.streak + 1 : 0, last: Date.now() },
-  });
+  store.set({ ...current, [id]: graded(current[id], grade) });
 }
 
 /** 1回分（10問）：まだ卒業していないものから、なければ全部から */

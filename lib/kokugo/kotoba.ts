@@ -4,7 +4,7 @@
 // 記録は問題id（例 c001）ごと。
 import data from "@/data/kokugo/kotoba.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
+import { graded, isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -38,11 +38,7 @@ export const retireKotoba = (id: string, on: boolean) => store.set(withRetired(s
 
 export function recordKotoba(id: string, grade: Grade) {
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: { ...prev, grade, [grade]: prev[grade] + 1, streak: grade === "ok" ? prev.streak + 1 : 0, last: Date.now() },
-  });
+  store.set({ ...current, [id]: graded(current[id], grade) });
 }
 
 /** 1回分（10問）：まだ卒業していないものから、なければ全部から */

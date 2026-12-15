@@ -4,7 +4,7 @@
 // 「意味を選ぶ」「用例の（　）に入る語を選ぶ」の4択をその場で作る。記録は「語id@種類」ごと（例 g0001@imi）。
 import data from "@/data/kokugo/goi.generated.json";
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
+import { graded, isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import { shuffle } from "../session";
 import type { Grade } from "../types";
 
@@ -136,11 +136,7 @@ export const retireGoi = (id: string, on: boolean) => store.set(withRetired(stor
 
 export function recordGoi(id: string, grade: Grade) {
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: { ...prev, grade, [grade]: prev[grade] + 1, streak: grade === "ok" ? prev.streak + 1 : 0, last: Date.now() },
-  });
+  store.set({ ...current, [id]: graded(current[id], grade) });
 }
 
 /** 1回分（10問）：まだ卒業していないものから、なければ全部から。同じ語の2つの問題は同じ回に出さない */

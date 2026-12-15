@@ -1,7 +1,7 @@
 "use client";
 
 import { createProfileStore } from "../profiles";
-import { isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
+import { graded, isActive, needsReview, notRetired, withRetired, type QuestionRecord } from "../progress";
 import type { Grade } from "../types";
 import type { KokugoIndex } from "./types";
 
@@ -26,18 +26,7 @@ export const kijutsuGrade = (got: number, n: number): Grade => (got >= n ? "ok" 
 export function recordKijutsu(id: string, got: number, n: number) {
   const grade = kijutsuGrade(got, n);
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: {
-      ...prev,
-      grade,
-      [grade]: prev[grade] + 1,
-      streak: grade === "ok" ? prev.streak + 1 : 0,
-      last: Date.now(),
-      got,
-    },
-  });
+  store.set({ ...current, [id]: { ...graded(current[id], grade), got } });
 }
 
 /** 解く問題を選ぶ：確認の時期が来たもの → まだ卒業していないもの（新しい年度から）。n 問まで */

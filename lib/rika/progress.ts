@@ -1,7 +1,7 @@
 "use client";
 
 import { createProfileStore } from "../profiles";
-import type { Progress } from "../progress";
+import { graded, type Progress } from "../progress";
 import type { Grade } from "../types";
 
 // 理科の学習記録。社会（lib/progress.ts の progress:v2）とは別の記録にする。
@@ -18,15 +18,5 @@ export function rikaSolvedCount(profileId: string) {
 /** 1問の 〇△× を記録する（〇が続いた回数で卒業を決める） */
 export function recordRikaGrade(id: string, grade: Grade) {
   const current = store.get();
-  const prev = current[id] ?? { ok: 0, unsure: 0, ng: 0, streak: 0 };
-  store.set({
-    ...current,
-    [id]: {
-      ...prev,
-      grade,
-      [grade]: prev[grade] + 1,
-      streak: grade === "ok" ? prev.streak + 1 : 0,
-      last: Date.now(),
-    },
-  });
+  store.set({ ...current, [id]: graded(current[id], grade) });
 }
