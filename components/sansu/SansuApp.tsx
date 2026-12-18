@@ -18,7 +18,7 @@ import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | null;
 
 /**
- * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）。
+ * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）、数の性質（自作の2027年の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
  * メニューで一覧を開き、問題を選んで解く。〇をつけたら消え、全部を消すのが目標（卒業の確認・おすすめ・結果の画面はない）。
  */

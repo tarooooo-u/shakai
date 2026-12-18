@@ -20,10 +20,11 @@
     - 師弟関係の図（メニュー「見て覚える」、`components/kokugo/LineageView.tsx`）：`content/kokugo/bungaku/lineage.json`（人ごとに name・desc・rel・children。説明は自作）。赤い紙でかくしてタップでめくる。記録は `kokugo-lineage:v1`（「図id@かくし方」ごとの × の一覧）
   - ことば知識（`/kokugo/kotoba`）：同じ漢字・同じ意味（kanji）・表現技法（hyogen）・俳句と短歌（haiku）・慣用句とことわざの□（kanyo）の4択。`content/kokugo/kotoba/questions.csv`（id `c001`〜。答え＋誤答3つ＋解説、すべて自作）。記録は `kokugo-kotoba:v1`
     - 季語は昔のこよみの季節（七夕・朝顔は秋）。誤答に正解とも言えるもの（「〜のように白いはだ」に体言止め など）を入れない
-- 算数（`/sansu`）は図形（平面図形・立体図形）の「必勝手筋」ドリル（`components/sansu/`・`lib/sansu/`・`scripts/sansu/`）。左のメニューでダッシュボード・平面図形・立体図形・もう出さない問題
-  - 問題の正本は算数マスター（`../20261009_算数マスター` の `06_平面図形`・`07_立体図形`。`型一覧.md` と `問題/*.md`・`図/`）。ケアレスミス防止委員会と同じ md を読む。カードを直したら `npm run sansu`
+- 算数（`/sansu`）は図形（平面図形・立体図形）の「必勝手筋」ドリルと、場合の数（渋幕の入試）・数の性質（自作の2027年の問題）（`components/sansu/`・`lib/sansu/`・`scripts/sansu/`）。左のメニューでダッシュボード・平面図形・立体図形・場合の数・数の性質
+  - 問題の正本は算数マスター（`../20261009_算数マスター` の `06_平面図形`・`07_立体図形`・`08_場合の数`・`01_数の性質`。`型一覧.md` と `問題/*.md`・`図/`）。単元を足すときは `scripts/sansu/build-zukei.mjs` の UNITS・`lib/sansu/data.ts` の UnitId・`SansuSidebar.tsx` に足すケアレスミス防止委員会と同じ md を読む。カードを直したら `npm run sansu`
   - 問題集（必勝手筋）のスキャン画像をふくむので **git にも静的ファイルにも入れない**。`scripts/sansu/build-zukei.mjs` が `public/api/sansu/`（手元用・git 管理外）と `private/sansu/upload.sql` を作る。本番は `functions/api/sansu/[[path]].ts` が JSON を D1（`private_files`）、画像を R2（`shakai-private` の `sansu/img/`）から返す（ログインした人だけ）。本番へ入れるのは `npm run sansu:upload`（保護者に確認してから）
-  - 難易度は算数マスターの level（2〜5 → A〜D）。必勝手筋でない問題（駒東の入試・親が持ってきた問題）は「入試」
+  - 難易度は算数マスターの level（2〜5 → A〜D）。自作（source が「オリジナル」で始まる。数の性質の2027年の問題など）も level を使う。それ以外（駒東・渋幕の入試・親が持ってきた問題）は「入試」
+  - 数の性質（2027年の問題）は問題文・解説すべて自作（X などで見たテーマだけ参考にし、問題文は写さない）。答えはプログラムで全部数えて確かめる
   - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`
   - **ほかの教科とちがい、〇を1回つけたら「消えた」**（最後が〇なら消えた、△×なら要復習。卒業の確認・おすすめ・結果の画面・「もう出さない」はない。前に「もう出さない」にした問題は消えた扱い）。判定は `lib/sansu/progress.ts` の `sansuStatus`（共通の statusOf は使わない）
   - メニューで一覧（難易度別・入口別）を開き、押した問題から解く。「次へ」で一覧の次の まだ消えていない問題へ、一覧の最後で「一覧にもどる」。全部を消すのが目標

@@ -123,6 +123,9 @@ export default function SansuSidebar({
       <Heading collapsed={collapsed}>入試の問題</Heading>
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
 
+      <Heading collapsed={collapsed}>2027年の問題</Heading>
+      <Item {...nav} to={{ kind: "unit", unit: "seishitsu" }} mark="＃" label="数の性質" />
+
       <div className="mt-auto pt-3">
         <SyncStatus compact={collapsed} />
       </div>

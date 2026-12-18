@@ -1,7 +1,7 @@
-// 算数（平面図形・立体図形・場合の数）のデータを作る。
+// 算数（平面図形・立体図形・場合の数・数の性質）のデータを作る。
 //
 // 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
-//   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/（同じ。場合の数は渋幕の入試のスクショ）
+//   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/・01_数の性質/（同じ。場合の数は渋幕の入試のスクショ、数の性質は自作の2027年の問題）
 //   問題は市販の問題集（必勝手筋）のスキャン画像をふくむので、git にも静的ファイルにも入れない
 // 出力（どれも git に入れない）
 //   public/api/sansu/zukei.json, public/api/sansu/img/<ハッシュ>.jpg … 手元（npm run dev）で読むコピー
@@ -27,8 +27,9 @@ const UNITS = [
   { id: "heimen", name: "平面図形", dir: "06_平面図形" },
   { id: "rittai", name: "立体図形", dir: "07_立体図形" },
   { id: "baai", name: "場合の数", dir: "08_場合の数" },
+  { id: "seishitsu", name: "数の性質", dir: "01_数の性質" },
 ];
-/** 算数マスターの level（必勝手筋の難易度 A=2〜D=5）→ アプリの難易度。必勝手筋でないもの（入試の問題・親が持ってきた問題）は「入試など」 */
+/** 算数マスターの level（必勝手筋の難易度 A=2〜D=5）→ アプリの難易度。自作（source が「オリジナル」）も level を使う。それ以外（入試の問題・親が持ってきた問題）は「入試など」 */
 const LEVEL = { 2: "A", 3: "B", 4: "C", 5: "D" };
 const LEVELS = ["A", "B", "C", "D", "入試"];
 
@@ -211,10 +212,13 @@ async function prepareImage(src) {
 
 /**
  * 並べる順。必勝手筋は番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）、
+ * 自作は番号（「オリジナル 2027年の問題 3」→ [0, 3, 0]）、
  * 入試は年度の古い順（「渋谷教育学園幕張 2026年 1次 大問1」→ [2026, 1, 1]。上が古く、下が新しい）
  */
 function sourceNo(s) {
   const t = String(s);
+  const own = t.match(/^オリジナル.*?(\d+)\s*$/);
+  if (own) return [0, Number(own[1]), 0];
   const book = t.match(/(\d+)-(\d+)\s*$/);
   if (book) return [Number(book[1]), Number(book[2]), 0];
   const year = t.match(/(\d{4})年/);
@@ -260,8 +264,8 @@ for (const u of UNITS) {
     for (const e of [...ents, meta.main_entrance]) if (!names.has(e)) errors.push(`${where}: 入口「${e}」が型一覧.md の入口カードにない`);
     if (!s["問題"]) errors.push(`${where}: 「## 問題」がない`);
     if (!s["答え"]) errors.push(`${where}: 「## 答え」がない`);
-    const fromBook = /必勝手筋/.test(String(meta.source ?? ""));
-    const level = fromBook ? LEVEL[meta.level] : "入試";
+    const graded = /必勝手筋|^オリジナル/.test(String(meta.source ?? ""));
+    const level = graded ? LEVEL[meta.level] : "入試";
     if (!level) errors.push(`${where}: level（${meta.level}）が 2〜5 ではない`);
 
     // 画像を用意してから HTML にする（パスは md ファイルからの相対パス）
