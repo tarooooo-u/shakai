@@ -22,7 +22,7 @@ export type Entrance = {
   cues: string;
 };
 
-export type ZukeiUnit = { id: UnitId; name: string; entrances: Entrance[] };
+export type ZukeiUnit = { id: UnitId; name: string; entrances: Entrance[]; /** 解き方のまとめ（HTML。算数マスターの METHOD.md。ある単元だけ） */ method?: string };
 
 export type ZukeiCard = {
   id: string;

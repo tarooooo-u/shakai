@@ -14,7 +14,7 @@ import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { GradeMark } from "../ui";
 import PastDrill from "./PastDrill";
 import PastPage, { PastCard } from "./PastPage";
-import SansuDrill, { SANSU_STATUS_STYLE } from "./SansuDrill";
+import SansuDrill, { CardHtml, SANSU_STATUS_STYLE } from "./SansuDrill";
 import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 
 /** 解いている一覧と、どの問題から始めたか */
@@ -102,6 +102,8 @@ function Main({ profile }: { profile: Profile }) {
         return <Dashboard data={data} past={past} progress={progress} onNavigate={navigate} />;
       case "unit":
         return <UnitPage data={data} unit={page.unit} progress={progress} onNavigate={navigate} />;
+      case "method":
+        return <MethodPage data={data} unit={page.unit} onNavigate={navigate} />;
       case "level": {
         const u = data.units.find((x) => x.id === page.unit);
         const cards = data.cards.filter((c) => c.unit === page.unit && c.level === page.level);
@@ -402,6 +404,22 @@ function UnitPage({ data, unit, progress, onNavigate }: { data: ZukeiData; unit:
         </p>
       </header>
 
+      {u.method && (
+        <button
+          type="button"
+          onClick={() => onNavigate({ kind: "method", unit })}
+          className="flex min-h-16 w-full items-center gap-3 rounded-2xl border-2 border-accent/40 bg-accent/10 px-4 py-3 text-left transition-colors hover:border-accent"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-accent">まず読む：{u.name}の METHOD</span>
+            <span className="block text-xs text-muted">覚える数と、いつも同じ解き方の手順。読んでから難易度 A へ進もう。</span>
+          </span>
+          <span aria-hidden="true" className="text-accent">
+            ›
+          </span>
+        </button>
+      )}
+
       <section className="space-y-2">
         <h2 className="font-bold">難易度別</h2>
         <Rows>
@@ -432,6 +450,31 @@ function UnitPage({ data, unit, progress, onNavigate }: { data: ZukeiData; unit:
           })}
         </Rows>
       </section>
+    </div>
+  );
+}
+
+/** 単元の解き方のまとめ（算数マスターの METHOD.md） */
+function MethodPage({ data, unit, onNavigate }: { data: ZukeiData; unit: UnitId; onNavigate: (p: SansuPage) => void }) {
+  const u = data.units.find((x) => x.id === unit);
+  if (!u?.method) return null;
+  const first = data.levels.find((l) => data.cards.some((c) => c.unit === unit && c.level === l));
+  return (
+    <div className="space-y-5">
+      <button type="button" onClick={() => onNavigate({ kind: "unit", unit })} className="min-h-11 text-sm font-semibold text-muted hover:text-ink">
+        ‹ {u.name}
+      </button>
+      <h1 className="text-2xl font-bold">{u.name}の METHOD</h1>
+      <CardHtml html={u.method} className="rounded-2xl border border-line bg-surface p-4 sm:p-6 [&_h4]:mt-7 [&_h4]:mb-1 [&_h4]:text-lg [&_h4]:text-accent" />
+      {first && (
+        <button
+          type="button"
+          onClick={() => onNavigate({ kind: "level", unit, level: first })}
+          className="min-h-14 w-full rounded-2xl bg-accent px-4 font-bold text-accent-ink"
+        >
+          難易度 {LEVEL_LABEL[first]}（{LEVEL_NOTE[first]}）の問題へ
+        </button>
+      )}
     </div>
   );
 }

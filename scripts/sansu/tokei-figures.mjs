@@ -244,4 +244,60 @@ await save(
       marks.map(([n, t, l, c]) => `<circle cx="${x(t)}" cy="100" r="9" fill="${c}"/>` + text(x(t), 58, n, { size: 34, color: c, weight: 700 }) + text(x(t), 140, l, { size: 22 })).join(""),
   );
 }
+// METHOD と、自作の基本問題
+{
+  const face = (cx, cy, r, title) =>
+    text(cx, 35, title, { size: 28, weight: 700 }) + circle(cx, cy, r) + ticks12(cx, cy, r) +
+    Array.from({ length: 12 }, (_, i) => textAt(cx, cy, (i + 1) * 5, r - 26, i + 1, { size: 20, color: "#666" })).join("");
+  await save(
+    "M_覚える数.png", 1200, 480,
+    face(330, 265, 185, "0時から10分後") + dash(330, 265, 0, 145) + hand(330, 265, 10, 145, BLUE) + hand(330, 265, 5 / 6, 95, RED, 7) + dot(330, 265) +
+      arc(330, 265, 118, 0, 10, BLUE) + textAt(330, 265, 5.5, 92, "60°", { size: 24, color: BLUE, weight: 700 }) +
+      text(860, 130, "長針 … 1分に6°", { size: 32, color: BLUE, weight: 700 }) + text(860, 195, "短針 … 1分に0.5°", { size: 32, color: RED, weight: 700 }) +
+      text(860, 285, "差 … 1分に5.5°", { size: 38, weight: 700 }) + text(860, 365, "10分で 60°－5°＝55°", { size: 26, color: "#555" }),
+  );
+  const ev = (deg, l1, l2, color) => dash(600, 265, deg, 185) + textAt(600, 265, deg / 6, 232, l1, { size: 25, color, weight: 700 }).replace("</text>", `（${l2}）</text>`);
+  await save(
+    "M_あと何度.png", 1200, 560,
+    circle(600, 265, 185) + ev(30, "直角", "30°", GREEN).replace('text-anchor="middle"', 'text-anchor="start"') + ev(120, "重なる", "120°", RED).replace('text-anchor="middle"', 'text-anchor="start"') +
+      ev(210, "直角", "210°", GREEN).replace('text-anchor="middle"', 'text-anchor="end"') + ev(300, "一直線", "300°", "#7a3fb0").replace('text-anchor="middle"', 'text-anchor="end"') +
+      hand(600, 265, 0, 155, BLUE) + hand(600, 265, 20, 105, RED, 7) + dot(600, 265) + arc(600, 265, 60, 1.5, 57, BLUE) +
+      text(500, 45, "4時の長針（スタート）", { size: 24, color: BLUE, weight: 700 }) + text(600, 525, "短針（赤）は止めて、長針（青）だけを1分に5.5°ずつ回す", { size: 24 }),
+  );
+
+  // [時, 分, 角度の字, 大きいほうの角にかくか, 12と6の線をかくか, 長針が逆回りか]
+  const CARDS = [
+    [2, [[3, 0, "90°"], [5, 0, "150°"], [8, 0, "120°"]]],
+    [3, [[7, 20, "100°"], [2, 40, "160°"], [9, 10, "145°"]]],
+    [4, [[3, 0, "90°"], [3, 180 / 11, ""]]],
+    [5, [[2, 0, "60°"], [2, 480 / 11, "180°"], [8, 0, "240°", true], [8, 120 / 11, "180°"]]],
+    [6, [[5, 0, "150°"], [5, 120 / 11, "90°"], [5, 480 / 11, "90°"]]],
+    [7, [[4, 14, "43°"]]],
+    [8, [[4, 0, "120°"], [4, 140 / 11, "50°"], [4, 340 / 11, "50°"]]],
+    [10, [[2, 24, "12目盛り"]]],
+    [11, [[7, 0, "150°"], [7, 300 / 13, "", false, true]]],
+    [14, [[4, 0, "240°", true], [4, 480 / 13, "", false, false, true]]],
+  ];
+  for (const [no, clocks] of CARDS) {
+    const r = clocks.length > 3 ? 125 : 160;
+    const body = clocks.map(([h, m, label, big, axis, back], i) => {
+      const [cx, cy] = [(1200 / clocks.length) * (i + 0.5), 235];
+      const long = (((back ? -6 : 6) * m) % 360 + 360) % 360;
+      const short = 30 * h + m / 2;
+      const gap = (short - long + 360) % 360;
+      const cw = gap <= 180 !== Boolean(big); // 長針から時計回りに短針まで
+      const [from, len] = cw ? [long, gap] : [short, 360 - gap];
+      const whole = Math.floor(m);
+      const n = Math.round((m - whole) * 143);
+      const frac = m === whole ? "" : n % 13 ? `${Math.round((m - whole) * 13)}/13` : `${n / 13}/11`;
+      const title = back && m ? `${whole}と${frac}分後` : m ? `${h}時${whole}${frac && `と${frac}`}分` : `${h}時ちょうど`;
+      return (
+        face(cx, cy, r, title) + (no === 10 ? ticks(cx, cy, r) : "") + (axis ? `<line x1="${cx}" y1="${cy - r}" x2="${cx}" y2="${cy + r}" stroke="#777" stroke-width="3" stroke-dasharray="9 7"/>` : "") +
+        hand(cx, cy, long / 6, r * 0.78, BLUE) + hand(cx, cy, short / 6, r * 0.5, RED, 7) + dot(cx, cy) +
+        (label ? arc(cx, cy, r * 0.28, from / 6, (from + len) / 6, "#222") + textAt(cx, cy, (from + len / 2) / 6, r * (no === 10 ? 0.66 : r < 160 ? 0.54 : 0.47), label, { size: 23, weight: 700 }) : "")
+      );
+    });
+    await save(`KI${String(no).padStart(2, "0")}_解き方.png`, 1200, 450, body.join("") + text(600, 430, "青：長針　赤：短針", { size: 20, color: "#666" }));
+  }
+}
 console.log(`時計算の図を書き出しました：${OUT}`);

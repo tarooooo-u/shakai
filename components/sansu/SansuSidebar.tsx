@@ -13,6 +13,7 @@ export type SansuPage =
   | { kind: "dashboard" }
   | { kind: "past"; school: SchoolId }
   | { kind: "unit"; unit: UnitId }
+  | { kind: "method"; unit: UnitId }
   | { kind: "level"; unit: UnitId; level: Level }
   | { kind: "entrance"; unit: UnitId; entrance: string };
 
@@ -20,7 +21,7 @@ export type SansuPage =
 const collapsedStore = createLocalStore<boolean>("sansu-drill:sidebar-collapsed:v1", false);
 
 // 難易度・入口のページを開いているときは、その単元を選んでいることにする
-const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "level" || p.kind === "entrance" ? `unit:${p.unit}` : p.kind === "past" ? `past:${p.school}` : p.kind);
+const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "method" || p.kind === "level" || p.kind === "entrance" ? `unit:${p.unit}` : p.kind === "past" ? `past:${p.school}` : p.kind);
 
 type NavProps = { page: SansuPage; collapsed: boolean; onNavigate: (page: SansuPage) => void };
 

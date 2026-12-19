@@ -217,7 +217,7 @@ async function prepareImage(src) {
 // ───── 単元ごとに読む ─────
 
 /**
- * 並べる順。必勝手筋は番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）、
+ * 並べる順（カードに order があれば、そちらを使う）。必勝手筋は番号（「平面図形B問題 必勝手筋 25-8」→ [25, 8]）、
  * 自作は番号（「オリジナル 2027年の問題 3」→ [0, 3, 0]）、
  * 入試は年度の古い順（「渋谷教育学園幕張 2026年 1次 大問1」→ [2026, 1, 1]。上が古く、下が新しい）
  */
@@ -253,7 +253,21 @@ for (const u of UNITS) {
     return { no: i + 1, mark: CIRCLED[i], name, question: bold ? bold[1] : stripMd(r[1]), first: stripMd(r[3] || ""), cues: cues[name] ?? "" };
   });
   const names = new Set(entrances.map((e) => e.name));
-  units.push({ id: u.id, name: u.name, entrances });
+  // 単元の解き方のまとめ（あれば）。単元のページの最初に出す。図のパスは METHOD.md からの相対パス
+  const methodFile = join(dir, "METHOD.md");
+  let method;
+  if (existsSync(methodFile)) {
+    const md = readFileSync(methodFile, "utf8").replace(/\r/g, "").replace(/^# .*\n/, "");
+    const urls = new Map();
+    for (const line of md.split("\n")) {
+      const ref = line.match(IMAGE_LINE)?.[2].trim();
+      if (!ref) continue;
+      if (existsSync(resolve(dir, ref))) urls.set(ref, await prepareImage(resolve(dir, ref)));
+      else errors.push(`${u.dir}/METHOD.md: 画像「${ref}」がない`);
+    }
+    method = mdToHtml(md, (ref) => urls.get(ref) ?? "");
+  }
+  units.push({ id: u.id, name: u.name, entrances, ...(method && { method }) });
 
   for (const f of readdirSync(cardDir)
     .filter((f) => f.endsWith(".md"))
@@ -303,7 +317,7 @@ for (const u of UNITS) {
       flow: html("解答の流れ"),
       answer: html("答え"),
       point: html("ポイント・ひっかけ"),
-      sort: [UNITS.findIndex((x) => x.id === u.id), LEVELS.indexOf(level), ...sourceNo(meta.source)],
+      sort: [UNITS.findIndex((x) => x.id === u.id), LEVELS.indexOf(level), ...(meta.order ? [meta.order, 0, 0] : sourceNo(meta.source))],
     });
   }
 }
