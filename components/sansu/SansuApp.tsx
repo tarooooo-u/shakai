@@ -21,7 +21,7 @@ import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | { kind: "past"; school: SchoolId; questions: PastQuestion[]; start: number } | null;
 
 /**
- * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）・時計算（麻布・灘などの入試の問題）、数の性質（自作の2027年の問題）。
+ * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）・時計算（麻布・灘などの入試の問題）・水槽（開成・渋幕・海城の入試の問題）、数の性質（自作の2027年の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
  * 開成・渋幕の入試（PastPage・PastDrill）は大問ごとに解き、〇△× は小問ごと。
  * メニューで一覧を開き、問題を選んで解く。〇をつけたら消え、全部を消すのが目標（卒業の確認・おすすめ・結果の画面はない）。
@@ -412,7 +412,7 @@ function UnitPage({ data, unit, progress, onNavigate }: { data: ZukeiData; unit:
         >
           <span className="min-w-0 flex-1">
             <span className="block font-bold text-accent">まず読む：{u.name}の METHOD</span>
-            <span className="block text-xs text-muted">覚える数と、いつも同じ解き方の手順。読んでから難易度 A へ進もう。</span>
+            <span className="block text-xs text-muted">いつも同じ解き方の手順。読んでから問題へ進もう。</span>
           </span>
           <span aria-hidden="true" className="text-accent">
             ›

@@ -129,6 +129,7 @@ export default function SansuSidebar({
       ))}
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
       <Item {...nav} to={{ kind: "unit", unit: "tokei" }} mark="◷" label="時計算" />
+      <Item {...nav} to={{ kind: "unit", unit: "suiso" }} mark="▤" label="水槽" />
 
       <Heading collapsed={collapsed}>2027年の問題</Heading>
       <Item {...nav} to={{ kind: "unit", unit: "seishitsu" }} mark="＃" label="数の性質" />

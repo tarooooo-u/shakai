@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-// 算数（図形・場合の数・時計算・数の性質）のデータ。scripts/sansu/build-zukei.mjs が算数マスターの md から作る。
+// 算数（図形・場合の数・時計算・水槽・数の性質）のデータ。scripts/sansu/build-zukei.mjs が算数マスターの md から作る。
 // 本番：functions/api/sansu/[[path]].ts が D1・R2 から返す（ログインした人だけ）。手元（npm run dev）：public/api/sansu/ のコピー。
 
-export type UnitId = "heimen" | "rittai" | "baai" | "tokei" | "seishitsu";
+export type UnitId = "heimen" | "rittai" | "baai" | "tokei" | "suiso" | "seishitsu";
 /** 問題集（必勝手筋）の難易度 A〜D と、入試の問題など */
 export type Level = "A" | "B" | "C" | "D" | "入試";
 
