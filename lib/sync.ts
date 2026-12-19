@@ -21,9 +21,14 @@ type Registration = { resolve(doc: string): SyncDoc | null; list(): string[] };
 
 const registrations: Registration[] = [];
 
-/** 同期する記録を登録する（lib/profiles.ts から） */
+/**
+ * 同期する記録を登録する（lib/profiles.ts から）。
+ * 教科ごとの記録は、その教科の画面を開いてはじめて登録される。入口（/）で取ってきたときにはまだ無いので、
+ * 始まったあとに登録されたら、もう一度取ってくる
+ */
 export function registerDocs(r: Registration) {
   registrations.push(r);
+  if (started) schedule(true, 50);
 }
 
 function resolve(doc: string) {
@@ -38,7 +43,8 @@ function resolve(doc: string) {
 
 type OutboxItem = { seq: number; keys: string[]; replace?: boolean };
 type Outbox = Record<string, OutboxItem>;
-type Meta = { joined?: string; at: Record<string, number> };
+/** sentAll … この端末にある記録を、一度すべて送り終えた doc（entries だけ） */
+type Meta = { joined?: string; at: Record<string, number>; sentAll?: string[] };
 
 const OUTBOX_KEY = "shakai-drill:sync:outbox:v1";
 const META_KEY = "shakai-drill:sync:meta:v1";
@@ -96,13 +102,21 @@ export function markChanged(doc: string, kind: DocKind, prev: unknown, next: unk
   schedule(false, 2000);
 }
 
-/** 端末にある記録をすべて送る目印をつける（この端末で初めて同期するとき） */
-function markAll() {
+/**
+ * 端末にある記録をすべて送る目印をつける。first（この端末で初めて同期するとき）は全部、
+ * そうでなければ、まだ一度も全部を送っていない学習記録だけ（前に送りそこねた記録を送り直すため。古いものはサーバーが無視する）。
+ * 返すのは、今回ふくめた学習記録の doc
+ */
+function markAll(first: boolean) {
   const outbox = readOutbox();
+  const sentAll = new Set(first ? [] : (readMeta().sentAll ?? []));
+  const marked: string[] = [];
   for (const r of registrations) {
     for (const doc of r.list()) {
       const d = resolve(doc);
       if (!d) continue;
+      if (d.kind === "whole" ? !first : sentAll.has(doc)) continue;
+      if (d.kind === "entries") marked.push(doc);
       const keys = d.kind === "whole" ? ["_"] : Object.keys((d.get() ?? {}) as Rec);
       if (keys.length === 0) continue;
       const item = outbox[doc] ?? { seq: 0, keys: [] };
@@ -110,7 +124,15 @@ function markAll() {
       if (d.kind === "whole") setAt(doc, Date.now());
     }
   }
-  writeOutbox(outbox);
+  if (first || marked.length > 0) writeOutbox(outbox);
+  return marked;
+}
+
+/** もう一覧にない（消した）プロフィールの記録か */
+function isOrphan(doc: string) {
+  const id = /^p:([^:]+):/.exec(doc)?.[1];
+  const profiles = resolve("profiles:v1")?.get();
+  return id !== undefined && Array.isArray(profiles) && !profiles.some((p: { id?: string }) => p?.id === id);
 }
 
 // ───── サーバーとのやりとり ─────
@@ -169,11 +191,10 @@ function apply(rows: Row[], first: boolean) {
     }
 
     const local = (d.get() ?? {}) as Rec;
-    const pending = new Set(outbox[doc]?.keys ?? []);
     const next: Rec = { ...local };
     let changed = false;
     for (const r of docRows) {
-      if (pending.has(r.k)) continue; // まだ送っていない、この端末の新しい記録
+      // まだ送っていない記録も同じ：この端末のほうが新しければ残り、ほかの端末のほうが新しければ入れかわる
       const l = local[r.k];
       if (!l || r.last > (l.last ?? 0)) {
         next[r.k] = r.v as Rec[string];
@@ -193,8 +214,10 @@ async function push() {
   const ops: Op[] = [];
   for (const [doc, item] of Object.entries(outbox)) {
     const d = resolve(doc);
+    // 開いていない教科の記録は、まだ読めないので目印を残す（その教科を開いたときに送る）
+    if (!d && !isOrphan(doc)) continue;
     sent[doc] = item.seq;
-    if (!d) continue; // 消したプロフィールの記録など
+    if (!d) continue; // 消したプロフィールの記録
     const value = d.get();
     if (d.kind === "whole") {
       ops.push({ doc, entries: [{ k: "_", v: value, last: readMeta().at[doc] || Date.now() }] });
@@ -249,12 +272,16 @@ function update(patch: Partial<SyncState>) {
 let running = false;
 let again: boolean | null = null; // 走っている間にたのまれた次の回（true なら取ってくるところから）
 let timer: ReturnType<typeof setTimeout> | null = null;
+let pullNext = false; // 待っている間に送るだけの回がたのまれても、取ってくるのを忘れない
 
 function schedule(pull: boolean, delay: number) {
   if (timer) clearTimeout(timer);
+  pullNext = pullNext || pull;
   timer = setTimeout(() => {
     timer = null;
-    void run(pull);
+    const p = pullNext;
+    pullNext = false;
+    void run(p);
   }, delay);
 }
 
@@ -272,9 +299,12 @@ async function run(pull: boolean) {
       const { email, entries } = (await (await api()).json()) as { email: string; entries: Row[] };
       const first = readMeta().joined !== email;
       apply(entries, first);
-      if (first) markAll();
+      const marked = markAll(first);
       await push();
-      if (first) writeJson(META_KEY, { ...readMeta(), joined: email });
+      if (first || marked.length > 0) {
+        const meta = readMeta();
+        writeJson(META_KEY, { ...meta, joined: email, sentAll: [...new Set([...(first ? [] : (meta.sentAll ?? [])), ...marked])] });
+      }
       update({ email });
     } else {
       await push();
