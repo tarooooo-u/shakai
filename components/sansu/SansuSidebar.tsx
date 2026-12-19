@@ -10,6 +10,7 @@ import SyncStatus from "../SyncStatus";
 /** 算数のメニューから移動できる画面 */
 export type SansuPage =
   | { kind: "dashboard" }
+  | { kind: "kaisei" }
   | { kind: "unit"; unit: UnitId }
   | { kind: "level"; unit: UnitId; level: Level }
   | { kind: "entrance"; unit: UnitId; entrance: string };
@@ -121,6 +122,7 @@ export default function SansuSidebar({
       <Item {...nav} to={{ kind: "unit", unit: "rittai" }} mark="□" label="立体図形" />
 
       <Heading collapsed={collapsed}>入試の問題</Heading>
+      <Item {...nav} to={{ kind: "kaisei" }} mark="開" label="開成の入試" />
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
 
       <Heading collapsed={collapsed}>2027年の問題</Heading>

@@ -34,12 +34,15 @@ export function sansuStatus(record: QuestionRecord | undefined): SansuStatus {
 
 export const isDone = (record: QuestionRecord | undefined) => sansuStatus(record) === "done";
 
-export function recordSansu(id: string, grade: Grade) {
+/** again：同じ問題をつけ直したとき（まいにちの記録の数はふやさない） */
+export function recordSansu(id: string, grade: Grade, again = false) {
   const now = Date.now();
-  recordDay(now);
-  const days = daysStore.get();
-  const key = dayKey(now);
-  daysStore.set({ ...days, [key]: { n: (days[key]?.n ?? 0) + 1, last: now } });
+  if (!again) {
+    recordDay(now);
+    const days = daysStore.get();
+    const key = dayKey(now);
+    daysStore.set({ ...days, [key]: { n: (days[key]?.n ?? 0) + 1, last: now } });
+  }
 
   const current = store.get();
   // 解き直して △・× をつけたら、前の「もう出さない」も外して残りにもどす

@@ -25,6 +25,9 @@
   - 問題集（必勝手筋）のスキャン画像をふくむので **git にも静的ファイルにも入れない**。`scripts/sansu/build-zukei.mjs` が `public/api/sansu/`（手元用・git 管理外）と `private/sansu/upload.sql` を作る。本番は `functions/api/sansu/[[path]].ts` が JSON を D1（`private_files`）、画像を R2（`shakai-private` の `sansu/img/`）から返す（ログインした人だけ）。本番へ入れるのは `npm run sansu:upload`（保護者に確認してから）
   - 難易度は算数マスターの level（2〜5 → A〜D）。自作（source が「オリジナル」で始まる。数の性質の2027年の問題など）も level を使う。それ以外（駒東・渋幕の入試・親が持ってきた問題）は「入試」
   - 数の性質（2027年の問題）は問題文・解説すべて自作（X などで見たテーマだけ参考にし、問題文は写さない）。答えはプログラムで全部数えて確かめる
+  - 開成の入試（2005〜2026年度。メニュー「開成の入試」、`components/sansu/KaiseiPage.tsx`・`KaiseiDrill.tsx`・`lib/sansu/kaisei.ts`・`scripts/sansu/kaisei.mjs`）：正本は `private/sansu/kaisei/`（git 管理外。`judge/<年>.json`・`build/<年>/*.jpg`・`stats.json`。2026-12-19 に「ケアレスミス防止委員会」から写した。あちらはもう使わない）。`npm run sansu` で `kaisei.json` になる
+    - 小問ごとに A 取るべき・B できれば・C あとまわし（平均点からの推定。A の合計≒受験者平均、A＋B≒合格者平均）。ふだんは「A だけ」を出す。大問ごとに1画面で、〇△× は小問ごと。記録は `sansu-progress:v1` の「kaisei-2026-4@(2)(a)」
+    - ダッシュボードの「消えた／のこり」の数には入れず、別の枠で A・B の進み具合を出す（C まで消すのが目標ではないため）
   - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`
   - **ほかの教科とちがい、〇を1回つけたら「消えた」**（最後が〇なら消えた、△×なら要復習。卒業の確認・おすすめ・結果の画面・「もう出さない」はない。前に「もう出さない」にした問題は消えた扱い）。判定は `lib/sansu/progress.ts` の `sansuStatus`（共通の statusOf は使わない）
   - メニューで一覧（難易度別・入口別）を開き、押した問題から解く。「次へ」で一覧の次の まだ消えていない問題へ、一覧の最後で「一覧にもどる」。全部を消すのが目標
