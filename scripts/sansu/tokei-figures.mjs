@@ -196,4 +196,52 @@ await save(
       text(402, 425, "120°ちぢめる →", { size: 24, weight: 700 }) + text(797, 425, "180°ひきはなす →", { size: 24, weight: 700 }),
   );
 }
+// 長針が逆に回る時計（状態X・Y・Z）。角度は12時から時計回りの度
+{
+  const K = "#222";
+  const example = (cx, long, short) =>
+    circle(cx, 220, 190) + `<line x1="${cx}" y1="220" x2="${cx}" y2="360" stroke="${K}" stroke-width="4"/>` +
+    hand(cx, 220, long / 6, 145, K, 4) + hand(cx, 220, short / 6, 98, K, 4) + dot(cx, 220) +
+    arc(cx, 220, 40, Math.min(long, short, 180) / 6, 30, K, 3) + arc(cx, 220, 40, 30, Math.max(long, short) / 6, K, 3) +
+    [(Math.min(long, short) + 180) / 2, (Math.max(long, short) + 180) / 2]
+      .map((d) => {
+        const [x1, y1] = at(cx, 220, d / 6, 33);
+        const [x2, y2] = at(cx, 220, d / 6, 47);
+        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${K}" stroke-width="3"/>`;
+      })
+      .join("") +
+    textAt(cx, 220, long / 6, 166, "L") + textAt(cx, 220, short / 6, 120, "S") + text(cx, 382, "A");
+  await save("GY_問題.png", 1200, 440, example(330, 225, 135) + example(870, 330, 30));
+
+  const goal = (cx, title, target, notes, both) => {
+    const cy = 225;
+    return (
+      text(cx, 30, title, { size: 28, weight: 700 }) + circle(cx, cy, 160) + ticks12(cx, cy, 160) +
+      Array.from({ length: 12 }, (_, i) => textAt(cx, cy, (i + 1) * 5, 134, i + 1, { size: 19, color: "#666" })).join("") +
+      `<line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + 115}" stroke="${K}" stroke-width="4"/>` +
+      dash(cx, cy, target, 115) + (both ? dash(cx, cy, target + 180, 115) : "") +
+      hand(cx, cy, 0, 115, BLUE) + hand(cx, cy, 40, 78, RED, 7) + dot(cx, cy) +
+      arc(cx, cy, 55, target / 6, 60, GREEN) +
+      textAt(cx, cy, target < 180 ? 49 : (target / 6 + 60) / 2, 88, `${360 - target}°`, { size: 24, color: GREEN, weight: 700 }) +
+      textAt(cx, cy, target / 6, 194, "目標", { size: 20, color: GREEN, weight: 700 }) +
+      notes.map((n, i) => text(cx, 440 + i * 34, n, { size: 22, weight: i ? 700 : 400 })).join("")
+    );
+  };
+  await save(
+    "GY_目標の針.png", 1200, 530,
+    text(600, 512, "青：L　赤：S　黒：A　点線：目標の針", { size: 20, color: "#666" }) +
+    goal(205, "X：AがSとLのまん中", 120, ["目標は反時計回りに0.5°", "240÷(6－0.5)"]) +
+      goal(600, "Y：SがLとAのまん中", 300, ["目標は時計回りに1°", "60÷(6＋1)"]) +
+      goal(995, "Z：LがAとSのまん中", 210, ["目標は時計回りに0.25°", "150÷(6＋0.25)"], true),
+  );
+
+  const x = (t) => 70 + (t / 90) * 1060;
+  const marks = [["Y", 60 / 7, "8と4/7", RED], ["Z", 24, "24", GREEN], ["X", 480 / 11, "43と7/11", BLUE], ["Z", 52.8, "52.8", GREEN], ["Y", 60, "60", RED], ["Z", 81.6, "81.6", GREEN]];
+  await save(
+    "GY_順番.png", 1200, 200,
+    `<line x1="${x(0)}" y1="100" x2="${x(90)}" y2="100" stroke="${K}" stroke-width="4"/>` +
+      [0, 90].map((t) => `<line x1="${x(t)}" y1="88" x2="${x(t)}" y2="112" stroke="${K}" stroke-width="3"/>` + text(x(t), 140, t ? "90分" : "0分", { size: 22, color: "#666" })).join("") +
+      marks.map(([n, t, l, c]) => `<circle cx="${x(t)}" cy="100" r="9" fill="${c}"/>` + text(x(t), 58, n, { size: 34, color: c, weight: 700 }) + text(x(t), 140, l, { size: 22 })).join(""),
+  );
+}
 console.log(`時計算の図を書き出しました：${OUT}`);
