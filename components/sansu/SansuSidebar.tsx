@@ -127,6 +127,7 @@ export default function SansuSidebar({
         <Item key={s.id} {...nav} to={{ kind: "past", school: s.id }} mark={s.mark} label={`${s.name}の入試`} />
       ))}
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
+      <Item {...nav} to={{ kind: "unit", unit: "tokei" }} mark="◷" label="時計算" />
 
       <Heading collapsed={collapsed}>2027年の問題</Heading>
       <Item {...nav} to={{ kind: "unit", unit: "seishitsu" }} mark="＃" label="数の性質" />

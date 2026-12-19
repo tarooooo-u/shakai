@@ -20,15 +20,16 @@
     - 師弟関係の図（メニュー「見て覚える」、`components/kokugo/LineageView.tsx`）：`content/kokugo/bungaku/lineage.json`（人ごとに name・desc・rel・children。説明は自作）。赤い紙でかくしてタップでめくる。記録は `kokugo-lineage:v1`（「図id@かくし方」ごとの × の一覧）
   - ことば知識（`/kokugo/kotoba`）：同じ漢字・同じ意味（kanji）・表現技法（hyogen）・俳句と短歌（haiku）・慣用句とことわざの□（kanyo）の4択。`content/kokugo/kotoba/questions.csv`（id `c001`〜。答え＋誤答3つ＋解説、すべて自作）。記録は `kokugo-kotoba:v1`
     - 季語は昔のこよみの季節（七夕・朝顔は秋）。誤答に正解とも言えるもの（「〜のように白いはだ」に体言止め など）を入れない
-- 算数（`/sansu`）は図形（平面図形・立体図形）の「必勝手筋」ドリルと、場合の数（渋幕の入試）・数の性質（自作の2027年の問題）（`components/sansu/`・`lib/sansu/`・`scripts/sansu/`）。左のメニューでダッシュボード・平面図形・立体図形・場合の数・数の性質
+- 算数（`/sansu`）は図形（平面図形・立体図形）の「必勝手筋」ドリルと、場合の数（渋幕の入試）・数の性質（自作の2027年の問題）（`components/sansu/`・`lib/sansu/`・`scripts/sansu/`）。左のメニューでダッシュボード・平面図形・立体図形・場合の数・時計算・数の性質
   - 問題の正本は算数マスター（`../20261009_算数マスター` の `06_平面図形`・`07_立体図形`・`08_場合の数`・`01_数の性質`。`型一覧.md` と `問題/*.md`・`図/`）。単元を足すときは `scripts/sansu/build-zukei.mjs` の UNITS・`lib/sansu/data.ts` の UnitId・`SansuSidebar.tsx` に足すケアレスミス防止委員会と同じ md を読む。カードを直したら `npm run sansu`
   - 問題集（必勝手筋）のスキャン画像をふくむので **git にも静的ファイルにも入れない**。`scripts/sansu/build-zukei.mjs` が `public/api/sansu/`（手元用・git 管理外）と `private/sansu/upload.sql` を作る。本番は `functions/api/sansu/[[path]].ts` が JSON を D1（`private_files`）、画像を R2（`shakai-private` の `sansu/img/`）から返す（ログインした人だけ）。本番へ入れるのは `npm run sansu:upload`（保護者に確認してから）
   - 難易度は算数マスターの level（2〜5 → A〜D）。自作（source が「オリジナル」で始まる。数の性質の2027年の問題など）も level を使う。それ以外（駒東・渋幕の入試・親が持ってきた問題）は「入試」
   - 数の性質（2027年の問題）は問題文・解説すべて自作（X などで見たテーマだけ参考にし、問題文は写さない）。答えはプログラムで全部数えて確かめる
-  - 開成・渋幕の入試（2005〜2026年度。メニュー「開成の入試」「渋幕の入試」、`components/sansu/PastPage.tsx`・`PastDrill.tsx`・`lib/sansu/past.ts`・`scripts/sansu/past.mjs`）：正本は `private/sansu/past/<学校>/`（git 管理外。`judge/<年>.json`・`build/<年>/*.jpg`・`stats.json`。2026-12-19 に「ケアレスミス防止委員会」から写した。あちらはもう使わない）。`npm run sansu` で `<学校>.json` になる。学校を足すときは `past.mjs` と `lib/sansu/past.ts` の SCHOOLS
+  - 開成・渋幕（2005〜2026年度）・海城②（2018〜2026年度。①は開成と同じ2月1日なので入れていない）の入試（メニュー「開成の入試」など、`components/sansu/PastPage.tsx`・`PastDrill.tsx`・`lib/sansu/past.ts`・`scripts/sansu/past.mjs`）：正本は `private/sansu/past/<学校>/`（git 管理外。`judge/<年>.json`・`build/<年>/*.jpg`・`stats.json`。2026-12-19 に「ケアレスミス防止委員会」から写した。あちらはもう使わない）。`npm run sansu` で `<学校>.json` になる。海城だけは PDF から作った：`kaijo/tools/render.py`（ページ画像）→ `crop.mjs`（大問ごとに切り抜き。`sharp` を使うので `scripts/sansu/` に写して動かす）、判定は手で書いた。学校を足すときは `past.mjs` と `lib/sansu/past.ts` の SCHOOLS
     - 小問ごとに A 取るべき・B できれば・C あとまわし（平均点からの推定。A の合計≒受験者平均、A＋B≒合格者平均）。ふだんは「A だけ」を出す。大問ごとに1画面で、〇△× は小問ごと。記録は `sansu-progress:v1` の「kaisei-2026-4@(2)(a)」
     - 渋幕の場合の数14問は、メニュー「場合の数」のカードにもある（解き方はカードのものを過去問の画面にも出す。〇△×の記録は別々）
     - ダッシュボードの「消えた／のこり」の数には入れず、別の枠で A・B の進み具合を出す（C まで消すのが目標ではないため）
+  - 時計算：正本は算数マスターの `05_速さ/時計算/`（`型一覧.md`・`問題/`・`図/`。入口4つは仮）。保護者が渡す入試の問題（麻布・灘など）を1問1カードで足し、解説は自作（渡された解答は答え合わせに使う）。答えはプログラムで確かめる。図は `scripts/sansu/tokei-figures.mjs` でかく。足したら型一覧の対応表にも1行足す
   - 紙に解いて答えを見て 〇（できた）△（おしい・ヒントで）×（できなかった）。記録は `sansu-progress:v1`
   - **ほかの教科とちがい、〇を1回つけたら「消えた」**（最後が〇なら消えた、△×なら要復習。卒業の確認・おすすめ・結果の画面・「もう出さない」はない。前に「もう出さない」にした問題は消えた扱い）。判定は `lib/sansu/progress.ts` の `sansuStatus`（共通の statusOf は使わない）
   - メニューで一覧（難易度別・入口別）を開き、押した問題から解く。「次へ」で一覧の次の まだ消えていない問題へ、一覧の最後で「一覧にもどる」。全部を消すのが目標

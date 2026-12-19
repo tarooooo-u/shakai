@@ -1,7 +1,8 @@
-// 算数（平面図形・立体図形・場合の数・数の性質）のデータを作る。
+// 算数（平面図形・立体図形・場合の数・時計算・数の性質）のデータを作る。
 //
 // 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
 //   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/・01_数の性質/（同じ。場合の数は渋幕の入試のスクショ、数の性質は自作の2027年の問題）
+//   05_速さ/時計算/（型一覧.md・問題・図。問題は保護者が渡した入試の問題、図は scripts/sansu/tokei-figures.mjs）
 //   問題は市販の問題集（必勝手筋）のスキャン画像をふくむので、git にも静的ファイルにも入れない
 //   private/sansu/past/<学校>/ … 開成・渋幕の過去問（scripts/sansu/past.mjs）
 // 出力（どれも git に入れない）
@@ -29,6 +30,7 @@ const UNITS = [
   { id: "heimen", name: "平面図形", dir: "06_平面図形" },
   { id: "rittai", name: "立体図形", dir: "07_立体図形" },
   { id: "baai", name: "場合の数", dir: "08_場合の数" },
+  { id: "tokei", name: "時計算", dir: "05_速さ/時計算" },
   { id: "seishitsu", name: "数の性質", dir: "01_数の性質" },
 ];
 /** 算数マスターの level（必勝手筋の難易度 A=2〜D=5）→ アプリの難易度。自作（source が「オリジナル」）も level を使う。それ以外（入試の問題・親が持ってきた問題）は「入試など」 */
@@ -90,7 +92,9 @@ function mdToHtml(md, imageUrl) {
       if (top && top.indent === indent && top.type === type) out.push("</li>");
       else {
         if (top && top.indent === indent) closeList();
-        out.push(`<${type}>`);
+        // 図をはさんで 6. から続くときなど、md の番号から始める
+        const start = type === "ol" ? parseInt(m[2], 10) : 1;
+        out.push(start > 1 ? `<ol start="${start}">` : `<${type}>`);
         lists.push({ type, indent });
       }
       out.push(`<li>${inline(m[3])}`);

@@ -5,14 +5,15 @@ import { createLocalStore } from "../localStore";
 import type { Progress } from "../progress";
 import { isDone } from "./progress";
 
-// 開成・渋幕の入試（算数）。scripts/sansu/past.mjs が private/sansu/past/<学校>/ から作る。
+// 開成・渋幕・海城の入試（算数）。scripts/sansu/past.mjs が private/sansu/past/<学校>/ から作る。
 // 本番：functions/api/sansu/[[path]].ts が D1・R2 から返す（ログインした人だけ）。
 // 大問ごとに1画面で、〇△× は小問ごとにつける。記録は sansu-progress:v1 に「<学校>-<年>-<大問>@<小問>」。
 
-export type SchoolId = "kaisei" | "shibumaku";
+export type SchoolId = "kaisei" | "shibumaku" | "kaijo";
 export const SCHOOLS: { id: SchoolId; name: string; mark: string; note?: string }[] = [
   { id: "kaisei", name: "開成", mark: "開" },
   { id: "shibumaku", name: "渋幕", mark: "渋", note: "2015年度から今の形（大問5つ）になったよ。新しい年からやろう。" },
+  { id: "kaijo", name: "海城", mark: "海", note: "2月3日の「一般入試②」の問題だよ。大問1の小問集合を全部取るのが大事。" },
 ];
 export const schoolOf = (id: SchoolId) => SCHOOLS.find((s) => s.id === id)!;
 
@@ -58,6 +59,7 @@ export const SCOPES: { id: Scope; label: string }[] = [
 export const pastScope: Record<SchoolId, ReturnType<typeof createLocalStore<Scope>>> = {
   kaisei: createLocalStore<Scope>("sansu-drill:kaisei-scope:v1", "A"),
   shibumaku: createLocalStore<Scope>("sansu-drill:shibumaku-scope:v1", "A"),
+  kaijo: createLocalStore<Scope>("sansu-drill:kaijo-scope:v1", "A"),
 };
 
 export const itemsIn = (q: PastQuestion, scope: Scope) => q.items.filter((x) => scope.includes(x.rank));

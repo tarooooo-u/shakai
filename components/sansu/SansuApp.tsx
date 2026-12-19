@@ -21,7 +21,7 @@ import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | { kind: "past"; school: SchoolId; questions: PastQuestion[]; start: number } | null;
 
 /**
- * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）、数の性質（自作の2027年の問題）。
+ * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）・時計算（麻布・灘などの入試の問題）、数の性質（自作の2027年の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
  * 開成・渋幕の入試（PastPage・PastDrill）は大問ごとに解き、〇△× は小問ごと。
  * メニューで一覧を開き、問題を選んで解く。〇をつけたら消え、全部を消すのが目標（卒業の確認・おすすめ・結果の画面はない）。
@@ -44,7 +44,7 @@ function Main({ profile }: { profile: Profile }) {
   useRememberSubject("sansu");
   const progress = useSansuProgress();
   const state = useZukei();
-  const past: Record<SchoolId, PastState> = { kaisei: usePast("kaisei"), shibumaku: usePast("shibumaku") };
+  const past: Record<SchoolId, PastState> = { kaisei: usePast("kaisei"), shibumaku: usePast("shibumaku"), kaijo: usePast("kaijo") };
   const [pastBy, setPastBy] = useState<"year" | "theme">("year");
   const [page, setPage] = useState<SansuPage>({ kind: "dashboard" });
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -309,7 +309,7 @@ function Dashboard({ data, past, progress, onNavigate }: { data: ZukeiData; past
       </div>
       <p className="-mt-2 text-xs text-muted">〇をつけた問題は消えるよ。全部の問題を消すのが目標。</p>
 
-      <div className="grid gap-2.5 sm:grid-cols-2">
+      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
         {SCHOOLS.map(({ id }) => (
           <PastCard key={id} school={id} state={past[id]} progress={progress} onOpen={() => onNavigate({ kind: "past", school: id })} />
         ))}
