@@ -3,6 +3,7 @@
 import { createLocalStore } from "@/lib/localStore";
 import { leaveProfile, type Profile } from "@/lib/profiles";
 import type { Level, UnitId } from "@/lib/sansu/data";
+import { SCHOOLS, type SchoolId } from "@/lib/sansu/past";
 import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch from "../SubjectSwitch";
 import SyncStatus from "../SyncStatus";
@@ -10,7 +11,7 @@ import SyncStatus from "../SyncStatus";
 /** 算数のメニューから移動できる画面 */
 export type SansuPage =
   | { kind: "dashboard" }
-  | { kind: "kaisei" }
+  | { kind: "past"; school: SchoolId }
   | { kind: "unit"; unit: UnitId }
   | { kind: "level"; unit: UnitId; level: Level }
   | { kind: "entrance"; unit: UnitId; entrance: string };
@@ -19,7 +20,7 @@ export type SansuPage =
 const collapsedStore = createLocalStore<boolean>("sansu-drill:sidebar-collapsed:v1", false);
 
 // 難易度・入口のページを開いているときは、その単元を選んでいることにする
-const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "level" || p.kind === "entrance" ? `unit:${p.unit}` : p.kind);
+const keyOf = (p: SansuPage) => (p.kind === "unit" || p.kind === "level" || p.kind === "entrance" ? `unit:${p.unit}` : p.kind === "past" ? `past:${p.school}` : p.kind);
 
 type NavProps = { page: SansuPage; collapsed: boolean; onNavigate: (page: SansuPage) => void };
 
@@ -122,7 +123,9 @@ export default function SansuSidebar({
       <Item {...nav} to={{ kind: "unit", unit: "rittai" }} mark="□" label="立体図形" />
 
       <Heading collapsed={collapsed}>入試の問題</Heading>
-      <Item {...nav} to={{ kind: "kaisei" }} mark="開" label="開成の入試" />
+      {SCHOOLS.map((s) => (
+        <Item key={s.id} {...nav} to={{ kind: "past", school: s.id }} mark={s.mark} label={`${s.name}の入試`} />
+      ))}
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
 
       <Heading collapsed={collapsed}>2027年の問題</Heading>

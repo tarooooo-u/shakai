@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { isOpen, itemsIn, kaiseiScope, RANK_LABEL, type KaiseiItem, type KaiseiQuestion } from "@/lib/sansu/kaisei";
+import { isOpen, itemsIn, pastScope, RANK_LABEL, schoolOf, type PastItem, type PastQuestion, type SchoolId } from "@/lib/sansu/past";
 import { isDone, recordSansu, SANSU_STATUS_LABEL, sansuStatus, useSansuProgress } from "@/lib/sansu/progress";
 import type { Grade } from "@/lib/types";
 import { BarButton, BottomBar } from "../ui";
-import { RankBadge } from "./KaiseiPage";
+import { RankBadge } from "./PastPage";
 import { CardHtml, SANSU_STATUS_STYLE } from "./SansuDrill";
 
 const GRADES: { g: Grade; mark: string; label: string; style: string; on: string }[] = [
@@ -14,16 +14,16 @@ const GRADES: { g: Grade; mark: string; label: string; style: string; on: string
   { g: "ng", mark: "×", label: "できなかった", style: "border-ng text-ng hover:bg-ng/10", on: "border-ng bg-ng text-white" },
 ];
 
-/** 画像（URL は scripts/sansu/kaisei.mjs が作る）。タップすると大きく見られる */
+/** 画像（URL は scripts/sansu/past.mjs が作る）。タップすると大きく見られる */
 const Picture = ({ src, alt }: { src: string; alt: string }) => <CardHtml html={`<img src="${src}" alt="${alt}">`} />;
 
 /**
- * 開成の入試：大問を1つずつ見て紙に解く → 答えを見る → 小問ごとに 〇△×。
+ * 開成・渋幕の入試：大問を1つずつ見て紙に解く → 答えを見る → 小問ごとに 〇△×。
  * 「次へ」で、開いた一覧の次の「選んだ範囲（A だけ など）でまだ消えていない」大問へ
  */
-export default function KaiseiDrill({ questions, start, onExit }: { questions: KaiseiQuestion[]; start: number; onExit: () => void }) {
+export default function PastDrill({ school, questions, start, onExit }: { school: SchoolId; questions: PastQuestion[]; start: number; onExit: () => void }) {
   const progress = useSansuProgress();
-  const scope = kaiseiScope.use();
+  const scope = pastScope[school].use();
   const [i, setI] = useState(start);
   const [shown, setShown] = useState(false);
   const [graded, setGraded] = useState<Record<string, Grade>>({});
@@ -34,7 +34,7 @@ export default function KaiseiDrill({ questions, start, onExit }: { questions: K
   const following = questions.findIndex((x, j) => j > i && isOpen(x, scope, progress));
   const ungraded = target.filter((x) => !graded[x.id] && !isDone(progress[x.id])).length;
 
-  const grade = (x: KaiseiItem, g: Grade) => {
+  const grade = (x: PastItem, g: Grade) => {
     if (graded[x.id] === g) return;
     recordSansu(x.id, g, x.id in graded);
     setGraded({ ...graded, [x.id]: g });
@@ -47,7 +47,7 @@ export default function KaiseiDrill({ questions, start, onExit }: { questions: K
     window.scrollTo(0, 0);
   };
 
-  const row = (x: KaiseiItem) => (
+  const row = (x: PastItem) => (
     <li key={x.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-bold">{x.label}</span>
@@ -87,7 +87,7 @@ export default function KaiseiDrill({ questions, start, onExit }: { questions: K
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <b>
-          開成 {q.year}年度 大問{q.no}
+          {schoolOf(school).name} {q.year}年度 大問{q.no}
         </b>
         <span className="text-muted">{q.topic}</span>
       </div>
@@ -102,7 +102,7 @@ export default function KaiseiDrill({ questions, start, onExit }: { questions: K
       </p>
 
       <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
-        <Picture src={q.problem} alt={`開成 ${q.year}年度 大問${q.no} の問題`} />
+        <Picture src={q.problem} alt={`${schoolOf(school).name} ${q.year}年度 大問${q.no} の問題`} />
       </div>
 
       {!shown ? (
@@ -140,6 +140,12 @@ export default function KaiseiDrill({ questions, start, onExit }: { questions: K
               <summary className="cursor-pointer text-sm font-bold text-muted">解答を見る（この年の全部の答えがのっているよ）</summary>
               <Picture src={q.yearAnswers} alt={`${q.year}年度の解答`} />
             </details>
+          )}
+          {q.guide && (
+            <section className="rounded-2xl border border-line bg-surface p-4">
+              <h3 className="text-sm font-bold text-accent">解き方</h3>
+              <CardHtml html={q.guide} />
+            </section>
           )}
           {q.explanation && (
             <section className="rounded-2xl border border-line bg-surface p-4">

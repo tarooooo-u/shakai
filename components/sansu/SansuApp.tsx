@@ -7,23 +7,23 @@ import type { Progress } from "@/lib/progress";
 import { LEVEL_LABEL, LEVEL_NOTE, useZukei, type Level, type UnitId, type ZukeiCard, type ZukeiData } from "@/lib/sansu/data";
 import { SANSU_STATUS_LABEL, sansuStatus, useSansuDays, useSansuProgress } from "@/lib/sansu/progress";
 import { useAppBoot, useRememberSubject } from "@/lib/subjects";
-import { useKaisei, type KaiseiQuestion, type KaiseiState } from "@/lib/sansu/kaisei";
+import { SCHOOLS, usePast, type PastQuestion, type PastState, type SchoolId } from "@/lib/sansu/past";
 import DailyChart from "../DailyChart";
 import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { GradeMark } from "../ui";
-import KaiseiDrill from "./KaiseiDrill";
-import KaiseiPage, { KaiseiCard } from "./KaiseiPage";
+import PastDrill from "./PastDrill";
+import PastPage, { PastCard } from "./PastPage";
 import SansuDrill, { SANSU_STATUS_STYLE } from "./SansuDrill";
 import SansuSidebar, { type SansuPage } from "./SansuSidebar";
 
 /** 解いている一覧と、どの問題から始めたか */
-type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | { kind: "kaisei"; questions: KaiseiQuestion[]; start: number } | null;
+type Overlay = { kind: "drill"; cards: ZukeiCard[]; start: number } | { kind: "past"; school: SchoolId; questions: PastQuestion[]; start: number } | null;
 
 /**
  * 算数ドリル（/sansu）。図形（平面図形・立体図形）の必勝手筋と、場合の数（渋幕の入試の問題）、数の性質（自作の2027年の問題）。
  * 問題は算数マスターの md（scripts/sansu/build-zukei.mjs）。問題集のスキャンをふくむので /api/sansu/ から読む。
- * 開成の入試（KaiseiPage・KaiseiDrill）は大問ごとに解き、〇△× は小問ごと。
+ * 開成・渋幕の入試（PastPage・PastDrill）は大問ごとに解き、〇△× は小問ごと。
  * メニューで一覧を開き、問題を選んで解く。〇をつけたら消え、全部を消すのが目標（卒業の確認・おすすめ・結果の画面はない）。
  */
 export default function SansuApp() {
@@ -44,8 +44,8 @@ function Main({ profile }: { profile: Profile }) {
   useRememberSubject("sansu");
   const progress = useSansuProgress();
   const state = useZukei();
-  const kaisei = useKaisei();
-  const [kaiseiBy, setKaiseiBy] = useState<"year" | "theme">("year");
+  const past: Record<SchoolId, PastState> = { kaisei: usePast("kaisei"), shibumaku: usePast("shibumaku") };
+  const [pastBy, setPastBy] = useState<"year" | "theme">("year");
   const [page, setPage] = useState<SansuPage>({ kind: "dashboard" });
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [runKey, setRunKey] = useState(0);
@@ -74,18 +74,20 @@ function Main({ profile }: { profile: Profile }) {
     show({ kind: "drill", cards, start: at });
   };
 
-  const startKaisei = (questions: KaiseiQuestion[], at: number) => {
+  const startPast = (school: SchoolId, questions: PastQuestion[], at: number) => {
     setRunKey((k) => k + 1);
-    show({ kind: "kaisei", questions, start: at });
+    show({ kind: "past", school, questions, start: at });
   };
 
   const content = (() => {
-    if (overlay?.kind === "kaisei") return <KaiseiDrill key={runKey} questions={overlay.questions} start={overlay.start} onExit={() => show(null)} />;
-    if (page.kind === "kaisei") {
-      if (kaisei.status === "loading") return <p className="text-muted">読みこみ中…</p>;
-      if (kaisei.status === "error")
-        return <p className="rounded-2xl border border-line bg-surface p-4 text-muted">開成の問題が読めませんでした。通信を確かめて、開き直してね。</p>;
-      return <KaiseiPage data={kaisei.data} progress={progress} by={kaiseiBy} onBy={setKaiseiBy} onStart={startKaisei} />;
+    if (overlay?.kind === "past") return <PastDrill key={runKey} school={overlay.school} questions={overlay.questions} start={overlay.start} onExit={() => show(null)} />;
+    if (page.kind === "past") {
+      const { school } = page;
+      const s = past[school];
+      if (s.status === "loading") return <p className="text-muted">読みこみ中…</p>;
+      if (s.status === "error")
+        return <p className="rounded-2xl border border-line bg-surface p-4 text-muted">入試の問題が読めませんでした。通信を確かめて、開き直してね。</p>;
+      return <PastPage school={school} data={s.data} progress={progress} by={pastBy} onBy={setPastBy} onStart={(questions, at) => startPast(school, questions, at)} />;
     }
     if (state.status === "loading") return <p className="text-muted">読みこみ中…</p>;
     if (state.status === "error")
@@ -97,7 +99,7 @@ function Main({ profile }: { profile: Profile }) {
       );
     switch (page.kind) {
       case "dashboard":
-        return <Dashboard data={data} kaisei={kaisei} progress={progress} onNavigate={navigate} />;
+        return <Dashboard data={data} past={past} progress={progress} onNavigate={navigate} />;
       case "unit":
         return <UnitPage data={data} unit={page.unit} progress={progress} onNavigate={navigate} />;
       case "level": {
@@ -277,7 +279,7 @@ function Ring({ label, c, onClick }: { label: string; c: Count; onClick: () => v
   );
 }
 
-function Dashboard({ data, kaisei, progress, onNavigate }: { data: ZukeiData; kaisei: KaiseiState; progress: Progress; onNavigate: (p: SansuPage) => void }) {
+function Dashboard({ data, past, progress, onNavigate }: { data: ZukeiData; past: Record<SchoolId, PastState>; progress: Progress; onNavigate: (p: SansuPage) => void }) {
   const [now] = useState(() => Date.now());
   const days = useSansuDays();
   const daysLeft = Math.ceil((EXAM_DATE.getTime() - now) / DAY);
@@ -307,7 +309,11 @@ function Dashboard({ data, kaisei, progress, onNavigate }: { data: ZukeiData; ka
       </div>
       <p className="-mt-2 text-xs text-muted">〇をつけた問題は消えるよ。全部の問題を消すのが目標。</p>
 
-      <KaiseiCard state={kaisei} progress={progress} onOpen={() => onNavigate({ kind: "kaisei" })} />
+      <div className="grid gap-2.5 sm:grid-cols-2">
+        {SCHOOLS.map(({ id }) => (
+          <PastCard key={id} school={id} state={past[id]} progress={progress} onOpen={() => onNavigate({ kind: "past", school: id })} />
+        ))}
+      </div>
 
       <DailyChart days={days} now={now} />
 

@@ -1,30 +1,33 @@
 "use client";
 
 import type { Progress } from "@/lib/progress";
-import { isOpen, itemsIn, kaiseiScope, RANK_LABEL, RANK_STYLE, SCOPES, type KaiseiData, type KaiseiQuestion, type KaiseiState, type Rank } from "@/lib/sansu/kaisei";
+import { isOpen, itemsIn, pastScope, RANK_LABEL, RANK_STYLE, schoolOf, SCOPES, type PastData, type PastQuestion, type PastState, type Rank, type SchoolId, type Scope } from "@/lib/sansu/past";
 import { sansuStatus } from "@/lib/sansu/progress";
 
-type Group = { key: string; title: string; sub?: string; questions: KaiseiQuestion[] };
+type Group = { key: string; title: string; sub?: string; questions: PastQuestion[] };
 
 export function RankBadge({ rank }: { rank: Rank }) {
   return <span className={`inline-flex min-h-6 shrink-0 items-center rounded-lg px-2 text-xs font-bold whitespace-nowrap ${RANK_STYLE[rank]}`}>{`${rank} ${RANK_LABEL[rank]}`}</span>;
 }
 
-/** 開成の入試の一覧。年度別・テーマ別に大問を並べ、押した大問から解く */
-export default function KaiseiPage({
+/** 開成・渋幕の入試の一覧。年度別・テーマ別に大問を並べ、押した大問から解く */
+export default function PastPage({
+  school,
   data,
   progress,
   by,
   onBy,
   onStart,
 }: {
-  data: KaiseiData;
+  school: SchoolId;
+  data: PastData;
   progress: Progress;
   by: "year" | "theme";
   onBy: (by: "year" | "theme") => void;
-  onStart: (questions: KaiseiQuestion[], at: number) => void;
+  onStart: (questions: PastQuestion[], at: number) => void;
 }) {
-  const scope = kaiseiScope.use();
+  const scope = pastScope[school].use();
+  const { name, note } = schoolOf(school);
   const items = data.questions.flatMap((q) => itemsIn(q, scope));
   const done = items.filter((x) => sansuStatus(progress[x.id]) === "done").length;
   const review = items.filter((x) => sansuStatus(progress[x.id]) === "review").length;
@@ -33,7 +36,7 @@ export default function KaiseiPage({
       ? data.years.map((y) => ({
           key: String(y.year),
           title: `${y.year}年度`,
-          sub: y.passerAvg ? `平均点：受験者 ${y.examineeAvg}・合格者 ${y.passerAvg}（85点満点）` : undefined,
+          sub: y.passerAvg ? `平均点：受験者 ${y.examineeAvg}・合格者 ${y.passerAvg}（${data.maxScore}点満点）` : undefined,
           questions: data.questions.filter((q) => q.year === y.year),
         }))
       : data.themes.map((t) => ({ key: t, title: t, questions: data.questions.filter((q) => q.theme === t) }));
@@ -42,7 +45,7 @@ export default function KaiseiPage({
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold">開成の入試</h1>
+        <h1 className="text-2xl font-bold">{name}の入試</h1>
         <span className="flex h-3 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
           <span className="block h-full bg-ok" style={{ width: width(done) }} />
           <span className="block h-full bg-ng/70" style={{ width: width(review) }} />
@@ -52,12 +55,12 @@ export default function KaiseiPage({
           {review > 0 && <span className="text-ng">・要復習 {review}</span>}
         </p>
         <p className="rounded-xl bg-surface-2 px-3 py-2 text-sm text-muted">
-          満点を取るテストじゃないよ。まず「A 取るべき」を全部消そう。それができたら B へ。C はあとまわしでいい。
+          満点を取るテストじゃないよ。まず「A 取るべき」を全部消そう。それができたら B へ。C はあとまわしでいい。{note}
         </p>
       </header>
 
       <div className="flex flex-wrap gap-x-6 gap-y-3">
-        <Choice label="解く問題" value={scope} options={SCOPES} onChange={kaiseiScope.set} />
+        <Choice label="解く問題" value={scope} options={SCOPES} onChange={pastScope[school].set} />
         <Choice
           label="ならべ方"
           value={by}
@@ -73,7 +76,7 @@ export default function KaiseiPage({
         // この範囲に解く小問がない大問は出さない
         const qs = g.questions.filter((q) => itemsIn(q, scope).length);
         if (!qs.length) return null;
-        return <GroupSection key={g.key} group={{ ...g, questions: qs }} by={by} progress={progress} onStart={onStart} />;
+        return <GroupSection key={g.key} group={{ ...g, questions: qs }} scope={scope} by={by} progress={progress} onStart={onStart} />;
       })}
       <p className="text-xs text-muted">A・B・C は、平均点と問題の形から考えた目安です（学校の発表ではありません）。</p>
     </div>
@@ -103,8 +106,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
 
 const CHIP = { new: "border-line text-muted", review: "border-ng/60 text-ng", done: "border-ok/50 bg-ok/10 text-ok" };
 
-function GroupSection({ group, by, progress, onStart }: { group: Group; by: "year" | "theme"; progress: Progress; onStart: (q: KaiseiQuestion[], at: number) => void }) {
-  const scope = kaiseiScope.use();
+function GroupSection({ group, scope, by, progress, onStart }: { group: Group; scope: Scope; by: "year" | "theme"; progress: Progress; onStart: (q: PastQuestion[], at: number) => void }) {
   return (
     <section className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-x-3">
@@ -148,15 +150,15 @@ function GroupSection({ group, by, progress, onStart }: { group: Group; by: "yea
   );
 }
 
-/** ダッシュボードに出す「開成の入試」。取るべき問題（A）がどれだけ消えたか */
-export function KaiseiCard({ state, progress, onOpen }: { state: KaiseiState; progress: Progress; onOpen: () => void }) {
+/** ダッシュボードに出す「〇〇の入試」。取るべき問題（A）がどれだけ消えたか */
+export function PastCard({ school, state, progress, onOpen }: { school: SchoolId; state: PastState; progress: Progress; onOpen: () => void }) {
   if (state.status !== "ok") return null;
   const items = state.data.questions.flatMap((q) => q.items);
   return (
     <button type="button" onClick={onOpen} className="w-full space-y-2 rounded-2xl border border-line bg-surface px-4 py-3 text-left transition-colors hover:border-accent/60">
       <span className="flex items-baseline justify-between gap-2">
-        <span className="font-bold">開成の入試</span>
-        <span className="text-xs text-muted">まず A を全部消そう ›</span>
+        <span className="font-bold">{schoolOf(school).name}の入試</span>
+        <span className="text-xs text-muted">まず A から ›</span>
       </span>
       {(["A", "B"] as const).map((r) => {
         const of = items.filter((x) => x.rank === r);

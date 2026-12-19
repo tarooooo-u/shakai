@@ -3,9 +3,9 @@
 // 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
 //   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/・01_数の性質/（同じ。場合の数は渋幕の入試のスクショ、数の性質は自作の2027年の問題）
 //   問題は市販の問題集（必勝手筋）のスキャン画像をふくむので、git にも静的ファイルにも入れない
-//   private/sansu/kaisei/ … 開成の入試（scripts/sansu/kaisei.mjs）。なければ作らない
+//   private/sansu/past/<学校>/ … 開成・渋幕の過去問（scripts/sansu/past.mjs）
 // 出力（どれも git に入れない）
-//   public/api/sansu/zukei.json, public/api/sansu/kaisei.json, public/api/sansu/img/<ハッシュ>.jpg … 手元（npm run dev）で読むコピー
+//   public/api/sansu/zukei.json, public/api/sansu/<学校>.json, public/api/sansu/img/<ハッシュ>.jpg … 手元（npm run dev）で読むコピー
 //   private/sansu/upload.sql                                          … 本番の D1（private_files）に入れる SQL
 // 本番：functions/api/sansu/[[path]].ts が JSON を D1 から、画像を R2（PRIVATE の sansu/img/）から返す（ログインした人だけ）。
 // 入れ方：npm run sansu:upload（scripts/sansu/upload.mjs）
@@ -16,7 +16,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
-import { buildKaisei } from "./kaisei.mjs";
+import { buildPast, SCHOOLS } from "./past.mjs";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const SRC = resolve(ROOT, process.env.SANSU_SRC ?? "../20261009_算数マスター");
@@ -304,10 +304,19 @@ for (const u of UNITS) {
   }
 }
 
-const KAISEI = join(PRIVATE, "kaisei");
-const kaisei = existsSync(KAISEI) ? await buildKaisei(KAISEI, prepareImage, errors) : null;
-// 無いまま本番に入れると、開成の問題が本番から消えるので知らせる
-if (!kaisei) console.warn("注意：private/sansu/kaisei/ が無いので、開成の入試は入りません");
+// 渋幕の「場合の数」のカードと同じ大問には、カードの解き方もつける
+const guides = new Map();
+for (const c of cards) {
+  const m = c.source.match(/^渋谷教育学園幕張 (\d{4})年 1次 大問(\d+)$/);
+  if (m && c.flow) guides.set(`shibumaku-${m[1]}-${m[2]}`, c.flow + (c.point ? `<h4>ポイント・ひっかけ</h4>${c.point}` : ""));
+}
+const past = [];
+for (const school of SCHOOLS) {
+  const dir = join(PRIVATE, "past", school.id);
+  // 無いまま本番に入れると、その学校の問題が本番から消えるので知らせる
+  if (existsSync(dir)) past.push({ school, data: await buildPast(school, dir, prepareImage, errors, guides) });
+  else console.warn(`注意：private/sansu/past/${school.id}/ が無いので、${school.name}の入試は入りません`);
+}
 
 const ids = new Set();
 for (const c of cards) {
@@ -327,10 +336,10 @@ const data = { levels: LEVELS, units, cards: cards.map((c) => { const out = { ..
 const json = JSON.stringify(data);
 writeFileSync(join(OUT, "zukei.json"), json);
 const files = [["zukei.json", json]];
-if (kaisei) {
-  const body = JSON.stringify(kaisei);
-  writeFileSync(join(OUT, "kaisei.json"), body);
-  files.push(["kaisei.json", body]);
+for (const { school, data: pastData } of past) {
+  const body = JSON.stringify(pastData);
+  writeFileSync(join(OUT, `${school.id}.json`), body);
+  files.push([`${school.id}.json`, body]);
 }
 
 writeFileSync(MEMO, JSON.stringify(nextMemo));
@@ -353,9 +362,9 @@ const count = (unit) => LEVELS.map((l) => `${l} ${cards.filter((c) => c.unit ===
 console.log(
   `算数：${units.map((u) => `${u.name} ${cards.filter((c) => c.unit === u.id).length}問（${count(u.id)}）`).join("／")}・画像 ${new Set(imageCache.values()).size}枚・データ ${Math.round(json.length / 1024)}KB`,
 );
-if (kaisei) {
-  const items = kaisei.questions.flatMap((q) => q.items);
-  console.log(`開成の入試：${kaisei.years.length}年分・大問 ${kaisei.questions.length}・小問 ${items.length}（${["A", "B", "C"].map((r) => `${r} ${items.filter((x) => x.rank === r).length}`).join("・")}）`);
+for (const { school, data: d } of past) {
+  const items = d.questions.flatMap((q) => q.items);
+  console.log(`${school.name}の入試：${d.years.length}年分・大問 ${d.questions.length}・小問 ${items.length}（${["A", "B", "C"].map((r) => `${r} ${items.filter((x) => x.rank === r).length}`).join("・")}）`);
 }
 // 画像の一覧（本番の R2 に入れるとき scripts/sansu/upload.mjs が使う）
 writeFileSync(join(PRIVATE, "images.json"), JSON.stringify([...new Set(imageCache.values())].map((u) => u.split("/").pop())));
