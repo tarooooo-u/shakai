@@ -1,6 +1,6 @@
 // 正誤ドリル：入試の「次の文X・Yの正誤の組合せ」の形で練習する。
 // 文は content/seigo/statements.csv（scripts/build-seigo.mjs が data/seigo.generated.json にする）。
-// 1つの文に「正しい形」と「1語だけ入れかえた誤りの形」があり、出すたびにどちらかをえらぶ。
+// 1つの文に「正しい形」と「1か所だけ入れかえた誤りの形」があり、出すたびにどちらかをえらぶ。
 // 誤りの形を「誤り」と見ぬけたら、どの語句がまちがいかもタップで答える。
 // 学習記録は文ごと（例: s0001@seigo）。ふだんの問題の記録とは別に数える。
 import { isActive, isGraduated, notRetired, type Progress } from "./progress";
@@ -15,7 +15,7 @@ export type SeigoStatement = {
   field: Category;
   unit: string;
   parts: SeigoPart[];
-  /** ひっかけの型（人物・時期・場所・言い過ぎ・用語・数字・因果） */
+  /** ひっかけの型（人物・時期・場所・言い過ぎ・用語・数字・因果・しくみ・目的） */
   trap: string;
   note: string;
   /** つながっているふだんの問題の id */

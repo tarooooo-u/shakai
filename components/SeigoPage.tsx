@@ -41,7 +41,7 @@ export default function SeigoPage({ progress, onStart }: { progress: Progress; o
       <header className="space-y-1">
         <h1 className="text-2xl font-bold sm:text-3xl">正誤ドリル</h1>
         <p className="text-sm text-muted">
-          入試によく出る「次の文X・Yの正誤の組合せ」の練習です。誤りの文は、1語だけ入れかえてあります。「誤り」と見ぬいたら、どの語句がまちがいかもタップで答えます。2回続けて〇なら、その文は卒業です。
+          入試によく出る「次の文X・Yの正誤の組合せ」の練習です。誤りの文は、1か所だけ入れかえてあります。しくみや目的がおかしい文も出ます。「誤り」と見ぬいたら、どの語句がまちがいかもタップで答えます。2回続けて〇なら、その文は卒業です。
         </p>
       </header>
 

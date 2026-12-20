@@ -13,7 +13,7 @@ const UNITS = JSON.parse(readFileSync(join(ROOT, "content", "units.json"), "utf8
 const OUT = join(ROOT, "data", "seigo.generated.json");
 
 const FIELDS = { 歴史: "history", 地理: "geography", 公民: "civics", 時事: "current" };
-const TRAPS = ["人物", "時期", "場所", "言い過ぎ", "用語", "数字", "因果"];
+const TRAPS = ["人物", "時期", "場所", "言い過ぎ", "用語", "数字", "因果", "しくみ", "目的"];
 // 誤りの語句をさがすとき、ほかにタップできる語句がこれより少ないと当てずっぽうで当たりやすい
 const MIN_DECOYS = 2;
 
