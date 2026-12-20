@@ -127,6 +127,8 @@ export default function SansuSidebar({
       {SCHOOLS.map((s) => (
         <Item key={s.id} {...nav} to={{ kind: "past", school: s.id }} mark={s.mark} label={`${s.name}の入試`} />
       ))}
+      <Item {...nav} to={{ kind: "unit", unit: "heimen-nyushi" }} mark="△" label="平面図形（入試）" />
+      <Item {...nav} to={{ kind: "unit", unit: "rittai-nyushi" }} mark="□" label="立体図形（入試）" />
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
       <Item {...nav} to={{ kind: "unit", unit: "tokei" }} mark="◷" label="時計算" />
       <Item {...nav} to={{ kind: "unit", unit: "suiso" }} mark="▤" label="水槽" />

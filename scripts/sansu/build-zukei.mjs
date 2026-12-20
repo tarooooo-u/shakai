@@ -3,6 +3,7 @@
 // 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
 //   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/・01_数の性質/（同じ。場合の数は入試の問題の画像、数の性質は自作の2027年の問題）
 //   05_速さ/時計算/（型一覧.md・問題・図。問題は保護者が渡した入試の問題、図は scripts/sansu/tokei-figures.mjs）
+//   06_平面図形/入試/・07_立体図形/入試/（必勝手筋とは別の単元。図は scripts/sansu/zukei-figures.mjs）
 //   07_立体図形/水槽/（同じ形。開成・渋幕・海城の入試の水槽、図は scripts/sansu/suiso-figures.mjs）
 //   問題は市販の問題集（必勝手筋）のスキャン画像をふくむので、git にも静的ファイルにも入れない
 //   private/sansu/past/<学校>/ … 開成・渋幕の過去問（scripts/sansu/past.mjs）
@@ -33,6 +34,8 @@ const UNITS = [
   { id: "baai", name: "場合の数", dir: "08_場合の数" },
   { id: "tokei", name: "時計算", dir: "05_速さ/時計算" },
   { id: "suiso", name: "水槽", dir: "07_立体図形/水槽" },
+  { id: "heimen-nyushi", name: "平面図形（入試）", dir: "06_平面図形/入試" },
+  { id: "rittai-nyushi", name: "立体図形（入試）", dir: "07_立体図形/入試" },
   { id: "seishitsu", name: "数の性質", dir: "01_数の性質" },
 ];
 /** 算数マスターの level（必勝手筋の難易度 A=2〜D=5）→ アプリの難易度。自作（source が「オリジナル」）も level を使う。それ以外（入試の問題・親が持ってきた問題）は「入試など」 */

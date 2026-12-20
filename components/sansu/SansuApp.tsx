@@ -332,17 +332,17 @@ function Dashboard({ data, past, progress, onNavigate }: { data: ZukeiData; past
 
 /** 難易度×分野の表。押すとその難易度の問題の一覧へ */
 function LevelTable({ data, progress, onNavigate }: { data: ZukeiData; progress: Progress; onNavigate: (p: SansuPage) => void }) {
-  const cols = `3.5rem repeat(${data.units.length}, minmax(0, 1fr))`;
+  const cols = `3.5rem repeat(${data.units.length}, minmax(4.25rem, 1fr))`;
   return (
     <section className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
       <div className="mb-2 flex flex-wrap items-center gap-2 px-1">
         <h2 className="text-sm font-bold">難易度別・分野別</h2>
         <Legend />
       </div>
-      <div className="grid gap-1 text-xs" style={{ gridTemplateColumns: cols }}>
+      <div className="grid gap-1 overflow-x-auto text-xs" style={{ gridTemplateColumns: cols }}>
         <span />
         {data.units.map((u) => (
-          <span key={u.id} className="truncate px-1 text-center font-bold text-muted">
+          <span key={u.id} className="flex items-end justify-center px-1 text-center leading-tight font-bold text-muted">
             {u.name}
           </span>
         ))}
