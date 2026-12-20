@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 /**
  * 問題の上に重ねる「透明な紙」。図に線や印を書きこめる。
- * - ペン・指・マウスのどれでも、ふれればすぐ書ける。指で書くときは、2本指で画面を動かす
- * - ペン（Apple Pencil）を一度使うと、その端末では指は画面を動かすだけになる（手のひらで書いてしまわないように）。「指で書く」で切りかえる
+ * - ペン（Apple Pencil）はいつでも書ける。指とマウスは「指で書く」を入れたときだけ書ける（はじめは切。切のとき、指は画面を動かす・図を大きくする）
+ * - 指で書くときは、2本指で画面を動かす。ペンで書くと「指で書く」は自動で切れる（手のひらで書いてしまわないように）
  * - 線は、書き始めたところの画像（なければ全体）の横はばを 1 とした位置で持つ。iPad を回しても図からずれない
  * - 保存はしない。問題がかわったら消える（使う側で key を問題の id にする）
  */
@@ -31,9 +31,9 @@ const PALM = 600;
 const FINGER_KEY = "sansu-sketch-finger";
 const loadFinger = () => {
   try {
-    return localStorage.getItem(FINGER_KEY) !== "off";
+    return localStorage.getItem(FINGER_KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
 };
 const saveFinger = (on: boolean) => {
