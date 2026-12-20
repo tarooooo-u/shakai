@@ -128,5 +128,9 @@ if (errors.length) {
   console.error(`データシートにまちがいが ${errors.length} 件あります：\n- ${errors.join("\n- ")}`);
   process.exit(1);
 }
-writeFileSync(OUT, JSON.stringify(sheets));
+// 歴史は時代の順にならべる（ほかの分野はファイル名の順のまま）
+const era = (s) => UNITS.history.indexOf(s.unit);
+const history = sheets.filter((s) => s.category === "history").sort((a, b) => era(a) - era(b));
+const ordered = [...history, ...sheets.filter((s) => s.category !== "history")];
+writeFileSync(OUT, JSON.stringify(ordered));
 console.log(`データシート ${sheets.length} 枚 → data/sheets.generated.json`);

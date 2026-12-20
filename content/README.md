@@ -120,6 +120,7 @@
   - `industry-belts.json`（工業地帯・工業地域の業種別出荷額）：`npm run industry` で e-Stat の経済構造実態調査（製造業事業所調査）から作る（`scripts/update-industry.mjs`）。工業地帯は都府県全体で数える。新しい年は表ID・年を差し替えて再実行
   - `durables-diffusion.json`（電化製品・自動車の普及率）：内閣府「消費動向調査」の `0403fukyuritsu.xls`（1957〜2004年、全世帯）から写した値。2004年で調査方法が変わったので、この表はここまで
   - `electricity-mix.json`（発電量の割合）：資源エネルギー庁のExcel（自動では取れない）から手で書き写した値（億kWh）。新しい年度は総合エネルギー統計の時系列表「4.電源構成(発電量)」から足す
+- 組織図は `kamakura.json`・`muromachi.json`・`edo.json`（幕府）と `ministries.json`（国の省庁。2026年12月現在。役所が新しくできたり変わったりしたら、`note`・`source` の時点といっしょに直す）。歴史のシートは時代の順にならぶ
 
 ## 漢字ドリル（まちがえやすい字のある語句）
 
