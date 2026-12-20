@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 
 /**
  * 問題の上に重ねる「透明な紙」。図に線や印を書きこめる。
- * - ペン（Apple Pencil）はいつでも書ける。指はふだん画面を動かすだけで、「指で書く」を入れたときだけ書ける（マウスも同じ）
+ * - ペン・指・マウスのどれでも、ふれればすぐ書ける。指で書くときは、2本指で画面を動かす
+ * - ペン（Apple Pencil）を一度使うと、その端末では指は画面を動かすだけになる（手のひらで書いてしまわないように）。「指で書く」で切りかえる
  * - 線は、書き始めたところの画像（なければ全体）の横はばを 1 とした位置で持つ。iPad を回しても図からずれない
  * - 保存はしない。問題がかわったら消える（使う側で key を問題の id にする）
  */
@@ -26,8 +27,24 @@ const MAX_PIXELS = 12_000_000;
 /** ペンをはなしてすぐの指は、手のひらとみなす時間（ミリ秒） */
 const PALM = 600;
 
-/** 次の問題でも同じ道具のまま始める */
-const last = { color: COLORS[0].value, finger: false };
+/** 指で書くかは、人ではなく端末ごとの設定（ペンのある iPad かどうか）なので、同期しない */
+const FINGER_KEY = "sansu-sketch-finger";
+const loadFinger = () => {
+  try {
+    return localStorage.getItem(FINGER_KEY) !== "off";
+  } catch {
+    return true;
+  }
+};
+const saveFinger = (on: boolean) => {
+  try {
+    localStorage.setItem(FINGER_KEY, on ? "on" : "off");
+  } catch {
+    // 保存できなくても、この問題のあいだは使える
+  }
+};
+/** 次の問題でも同じ色のまま始める */
+const last = { color: COLORS[0].value };
 
 const remember = (x: Partial<typeof last>) => {
   Object.assign(last, x);
@@ -50,7 +67,7 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<Stroke[][]>([]);
   const [color, setColor] = useState(last.color);
   const [eraser, setEraser] = useState(false);
-  const [finger, setFinger] = useState(last.finger);
+  const [finger, setFinger] = useState(loadFinger);
 
   const boardRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -60,6 +77,9 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
   /** 消しゴムで動かし始める前の線（1回の動きを、まとめて1つもどせるように） */
   const beforeErase = useRef<Stroke[] | null>(null);
   const eraseFrom = useRef<Point | null>(null);
+  /** 今ふれている指の高さ。2本になったら、書くのをやめて画面を動かす */
+  const touches = useRef(new Map<number, number>());
+  const scrolling = useRef(false);
   const penAt = useRef(-PALM);
 
   /** 画像の位置と横はば（-1 は全体） */
@@ -175,8 +195,27 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
     if (rest.length !== strokesRef.current.length) update(rest);
   };
 
+  /** 書きかけ（消しかけ）をなかったことにして、2本指のスクロールへ */
+  const startScroll = () => {
+    const before = beforeErase.current;
+    scrolling.current = true;
+    pointerId.current = null;
+    current.current = null;
+    eraseFrom.current = null;
+    beforeErase.current = null;
+    if (before) update(before);
+    else draw();
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     const pen = e.pointerType === "pen";
+    if (e.pointerType === "touch" && finger && !inDialog(e.nativeEvent)) {
+      touches.current.set(e.pointerId, e.clientY);
+      if (touches.current.size > 1) {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        return startScroll();
+      }
+    }
     if (pointerId.current !== null || e.button > 0 || inDialog(e.nativeEvent) || !(pen || finger)) return;
     if (pen) {
       penAt.current = now();
@@ -200,6 +239,11 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
   };
 
   const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const y = touches.current.get(e.pointerId);
+    if (y !== undefined) {
+      touches.current.set(e.pointerId, e.clientY);
+      if (scrolling.current) return window.scrollBy(0, (y - e.clientY) / touches.current.size);
+    }
     if (e.pointerId !== pointerId.current) return;
     if (e.pointerType === "pen") penAt.current = now();
     const list = e.nativeEvent.getCoalescedEvents?.() ?? [];
@@ -213,6 +257,8 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
   };
 
   const finish = (e: React.PointerEvent<HTMLDivElement>) => {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size === 0) scrolling.current = false;
     if (e.pointerId !== pointerId.current) return;
     if (e.pointerType === "pen") penAt.current = now();
     pointerId.current = null;
@@ -225,7 +271,7 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
   };
 
   const chooseFinger = (on: boolean) => {
-    remember({ finger: on });
+    saveFinger(on);
     setFinger(on);
   };
   const chooseColor = (value: string) => {
@@ -276,7 +322,7 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
           ぜんぶ消す
         </button>
         <button type="button" aria-pressed={finger} onClick={() => chooseFinger(!finger)} className={`${button} sm:ml-auto ${finger ? on : off}`}>
-          指で書く{finger ? "：入" : ""}
+          指で書く：{finger ? "入" : "切"}
         </button>
       </div>
       <div
@@ -296,7 +342,7 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
         <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
       </div>
       <p className="text-xs text-muted">
-        {finger ? "指で図に書けるよ。画面を動かすときは「指で書く」を切ろう。" : "ペンで図に書きこめるよ（指は画面を動かす）。ペンがないときは「指で書く」。次の問題へ進むと消える。"}
+        {finger ? "指でもペンでも、図にそのまま書けるよ。図の上で画面を動かすときは2本指で。図を大きく見るときは「指で書く」を切ろう。" : "ペンで図に書きこめるよ。指は画面を動かす。指で書きたいときは「指で書く」をおそう。"}
       </p>
     </div>
   );
