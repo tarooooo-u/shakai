@@ -5,6 +5,7 @@ import { LEVEL_LABEL, type ZukeiCard, type ZukeiUnit } from "@/lib/sansu/data";
 import { isDone, nextOpen, recordSansu, SANSU_STATUS_LABEL, sansuStatus, useSansuProgress, type SansuStatus } from "@/lib/sansu/progress";
 import type { Grade } from "@/lib/types";
 import { BarButton, BottomBar, GradeMark } from "../ui";
+import SketchBoard from "./SketchBoard";
 
 /** 算数マスターの md から作った HTML（問題・解き方）。画像は横いっぱいで、タップすると画面いっぱいに大きく見られる */
 export function CardHtml({ html, className = "" }: { html: string; className?: string }) {
@@ -117,7 +118,9 @@ export default function SansuDrill({ cards, start, units, onExit }: { cards: Zuk
         {!graded && <span className={`rounded-lg border px-1.5 py-0.5 ${SANSU_STATUS_STYLE[status]}`}>{SANSU_STATUS_LABEL[status]}</span>}
       </div>
 
-      <CardHtml html={card.problem} className="rounded-2xl border border-line bg-surface p-3 sm:p-4" />
+      <SketchBoard key={card.id}>
+        <CardHtml html={card.problem} className="rounded-2xl border border-line bg-surface p-3 sm:p-4" />
+      </SketchBoard>
 
       {!shown ? (
         <>

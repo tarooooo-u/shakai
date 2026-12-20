@@ -7,6 +7,7 @@ import type { Grade } from "@/lib/types";
 import { BarButton, BottomBar } from "../ui";
 import { RankBadge } from "./PastPage";
 import { CardHtml, SANSU_STATUS_STYLE } from "./SansuDrill";
+import SketchBoard from "./SketchBoard";
 
 const GRADES: { g: Grade; mark: string; label: string; style: string; on: string }[] = [
   { g: "ok", mark: "〇", label: "できた", style: "border-ok text-ok hover:bg-ok/10", on: "border-ok bg-ok text-white" },
@@ -101,9 +102,11 @@ export default function PastDrill({ school, questions, start, onExit }: { school
         ))}
       </p>
 
-      <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
-        <Picture src={q.problem} alt={`${schoolOf(school).name} ${q.year}年度 大問${q.no} の問題`} />
-      </div>
+      <SketchBoard key={`${q.year}-${q.no}`}>
+        <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4">
+          <Picture src={q.problem} alt={`${schoolOf(school).name} ${q.year}年度 大問${q.no} の問題`} />
+        </div>
+      </SketchBoard>
 
       {!shown ? (
         <>
