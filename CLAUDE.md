@@ -8,7 +8,7 @@
   - 入口（`/`、`components/Entry.tsx`）で「だれがやる？」→ その人が最後に使った教科へそのまま入る（プロフィールごとに `subject:v1` に保存・同期）。メニューの「⇄ 教科」で教科を選ぶ画面へ
   - 社会のコードは今まで通り `components/`・`lib/`・`content/`・`scripts/` の直下。理科は各フォルダの `rika/`（`components/rika/`・`lib/rika/`・`content/rika/`・`data/rika/`・`scripts/rika/`）。理科から社会の部品・データを読まない
   - 理科の記録の名前には `rika-` をつける（`rika-progress:v1`）。社会の記録の名前（`progress:v2` など）は変えない
-  - 理科は生物401問・地学254問・化学104問。写真問題（タグ「写真」）289問はサイドバーの「テーマ → 写真・絵で答える」に分野をまたいで集まる。データシート（赤シート式の表）27枚は `content/rika/sheets/`（`components/rika/RikaSheets.tsx`）。単元を押すとカードか4択で解く（`components/rika/RikaQuiz.tsx`。社会の Quiz とは別）。問題・写真の書式は `content/rika/README.md`（写真は `npm run rika:images`）
+  - 理科は生物401問・地学254問・化学104問。写真問題（タグ「写真」）289問はサイドバーの「テーマ → 写真・絵で答える」に分野をまたいで集まる。データシート（赤シート式の表）27枚は `content/rika/sheets/`（`components/rika/RikaSheets.tsx`）。単元を押すとカードか4択で解く（`components/rika/RikaQuiz.tsx`。社会の Quiz とは別）。メニュー「入試の問題 → 渋幕対策」は読みもの（`components/rika/RikaShibumaku.tsx`。自作の文だけで、記録はない）。問題・写真の書式は `content/rika/README.md`（写真は `npm run rika:images`）
 - 国語（`/kokugo`）は理科と同じく左のメニュー（`components/kokugo/KokugoSidebar.tsx`）で、ダッシュボード・迷う2択・一問一答（ことば知識・語彙・文学史）を1つの画面（`KokugoApp`）で切りかえる。`/kokugo/goi` などは同じ画面をその画面から開く。一問一答の4択は `components/kokugo/ChoiceQuiz.tsx`（✕ 終了・← 前へ・☆・もう出さない）。☆は `kokugo-favorites:v1`（「ドリル:問題id」）
 - 国語の「迷う2択」は入試の選択肢問題（正解とわなだけを出し、①どっち？②わなのおかしいところをタップ③決め手の型）。型（7つ）は `lib/kokugo/rules.ts`、コードは `components/kokugo/`・`lib/kokugo/`・`scripts/kokugo/`、記録は `kokugo-progress:v1`
   - **過去問の本文・選択肢は git に入れない**。下書き `private/kokugo/draft/<学校>-<年>-<回>.json`（`python -I scripts/kokugo/pdf-draft.py <PDF> <出力>`。文字の取れる PDF のみ）と、正解・わな・ダメな部分・型・解説 `private/kokugo/<学校>/<年>-<回>.json`（手で書く）から `npm run kokugo` が `public/api/kokugo/`（手元用・git 管理外）と `private/kokugo/upload.sql` を作る

@@ -25,6 +25,7 @@ import { Section, SmallChip } from "../ui";
 import RikaQuiz from "./RikaQuiz";
 import RikaResult from "./RikaResult";
 import { RikaSheetView, RikaSheetsPage } from "./RikaSheets";
+import RikaShibumaku from "./RikaShibumaku";
 import RikaSidebar, { RIKA_THEMES, type RikaPage } from "./RikaSidebar";
 
 /** 解き方（カード・4択）と1回の問題数。この端末で覚える */
@@ -127,6 +128,8 @@ function Main({ profile }: { profile: Profile }) {
         if (!sheet) return null;
         return <RikaSheetView key={sheet.id} sheet={sheet} onBack={() => navigate({ kind: "sheets" })} />;
       }
+      case "shibumaku":
+        return <RikaShibumaku />;
       case "credits":
         return <Credits />;
     }

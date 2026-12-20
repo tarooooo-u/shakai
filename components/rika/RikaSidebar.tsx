@@ -18,6 +18,7 @@ export type RikaPage =
   | { kind: "theme"; tag: string }
   | { kind: "sheets" }
   | { kind: "sheet"; id: string }
+  | { kind: "shibumaku" }
   | { kind: "credits" };
 
 /** テーマ：タグで分野をまたいで問題を集める（社会の「テーマ」と同じ。問題が1つもないテーマは出さない） */
@@ -157,6 +158,9 @@ export default function RikaSidebar({
 
       <Heading collapsed={collapsed}>見て覚える</Heading>
       <Item {...nav} to={{ kind: "sheets" }} mark="表" label="データ" count={RIKA_SHEETS.length} />
+
+      <Heading collapsed={collapsed}>入試の問題</Heading>
+      <Item {...nav} to={{ kind: "shibumaku" }} mark="渋" label="渋幕対策" />
 
       <Heading collapsed={collapsed}>おうちの人</Heading>
       <Item {...nav} to={{ kind: "credits" }} mark="©" label="画像・データの出典" />
