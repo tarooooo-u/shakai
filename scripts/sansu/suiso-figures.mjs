@@ -718,4 +718,61 @@ await save(
     );
   })(),
 );
+// ───── 栄光学園 ─────
+
+await save(
+  "EK2011-5_2つの場合.png",
+  1060,
+  430,
+  (() => {
+    const b = 360;
+    // 広さ100cm²＝330px、1cm＝24px。B は左によせてかく
+    const scene = (x, name, w, inB, out, first) =>
+      title(x + 165, 35, name) +
+      rect(x, b - inB * 24, w, inB * 24, first === "in" ? W[2] : W[0]) +
+      rect(x + w, b - out * 24, 330 - w, out * 24, first === "in" ? W[0] : W[2]) +
+      tankEdge(x, b - 240, 330, b) +
+      line(x + w, b, x + w, b - 120, { width: 6 }) +
+      line(x, b - 120, x + 330, b - 120, { color: GRAY, width: 1.5, dash: "5 5" }) +
+      text(x - 12, b - 120, "5cm", { size: 22, anchor: "end" }) +
+      text(x - 12, b - 240, "10cm", { size: 22, anchor: "end" }) +
+      arrow(x + w / 2, b - 285, x + w / 2, b - 215) +
+      arrow(x + w + (330 - w) / 2, b - 285, x + w + (330 - w) / 2, b - 215) +
+      text(x + w / 2, b - 30, "Bの中", { size: 22, weight: 700 }) +
+      text(x + w + (330 - w) / 2, b - 30, "Bの外", { size: 22, weight: 700 });
+    return (
+      scene(100, "10秒後：Bの中が先", 110, 5, 2.5, "in") +
+      text(265, b + 35, "B＝33と1/3cm²", { weight: 700, color: RED }) +
+      scene(640, "10秒後：Bの外が先", 220, 2.5, 5, "out") +
+      text(805, b + 35, "B＝100−33と1/3＝66と2/3cm²", { weight: 700, color: RED })
+    );
+  })(),
+);
+
+await save(
+  "EK2011-5_3つの水面.png",
+  1200,
+  560,
+  (() => {
+    const g = (x, name, a, d) =>
+      title(x + 220, 30, name) +
+      graph({
+        x, y: 470, w: 430, h: 340, xm: 45, ym: 15, xl: "秒", yl: "cm",
+        xt: [[5], [10], [20], [30], [45]],
+        yt: [[5], [10], [15]],
+        marks: [[5, 5], [10, 5], [20, 10], [30, 10], [45, 15]],
+        lines: [
+          { pts: [[0, 0], [5, 5], [10, 5], [20, 10], [30, 10], [45, 15]], color: "#ccc", width: 16 },
+          { pts: d, color: BLUE, width: 4 },
+          { pts: a, color: RED, width: 4 },
+          { pts: [[0, 0], [5, 5], [a.find((p) => p[1] === 5)[0], 5]], color: GREEN, width: 4 },
+        ],
+      });
+    return (
+      g(80, "㋐ Aの中が先に10cm（C＝25）", [[0, 0], [5, 5 / 3], [10, 5], [20, 10], [30, 10], [45, 15]], [[0, 0], [20, 4], [30, 10], [45, 15]]) +
+      g(680, "㋑ Aの外が先に10cm（C＝14と2/7）", [[0, 0], [5, 5 / 6], [17.5, 5], [20, 40 / 7], [30, 10], [45, 15]], [[0, 0], [20, 10], [30, 10], [45, 15]]) +
+      text(600, 535, `<tspan fill="${GREEN}">緑＝Cの中</tspan>　<tspan fill="${RED}">赤＝Aの中（Cの外）</tspan>　<tspan fill="${BLUE}">青＝Aの外（Dの中）</tspan>　<tspan fill="#777">灰色＝問題のグラフ</tspan>`, { size: 22, weight: 700 })
+    );
+  })(),
+);
 console.log(`水槽の図を書き出しました：${OUT}`);
