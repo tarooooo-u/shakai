@@ -140,4 +140,73 @@ const RITTAI = "07_立体図形/入試";
   await save(RITTAI, "SK2021-5_真上から.png", 1000, 510, h);
 }
 
+// 聖光 2023年 1回 大問4：三角すいA-GMNを、(1)高さ2cmの面 (2)側面CGHDから1cmの面 で切る。(3)Gをふくむ立体を2つに分ける
+{
+  const { p, front, back } = box(4);
+  const { A, B, C, D, E, F, G, H } = p;
+  const [M, N] = [mid(F, G), mid(G, H)];
+  const sui = [[A, G], [A, M], [A, N], [G, M], [M, N], [N, G]]; // 三角すいの辺
+  const dir = { right: [120, 0], front: [-46, 27], down: [0, 124] };
+  /** 立方体と三角すい。cut＝切る平面と立方体の切り口、inner＝三角すいの切り口 */
+  const draw = (s, cut, inner) => {
+    let g = s.lines(back, { width: 2, dash: "7 6" }) + s.face(cut, { fill: BLUE, opacity: 0.12 }) + s.line(M, N, { width: 2, dash: "7 6" });
+    g += s.lines(front) + s.face(inner, { fill: YELLOW, opacity: 0.75, color: ORANGE }) + s.lines([[A, M], [A, G], [A, N]]) + s.dots(inner);
+    g += s.label(A, "A", -8, -24) + s.label(B, "B", -24) + s.label(C, "C", -18, -22) + s.label(D, "D", 24) + s.label(E, "E", -22, -14) + s.label(F, "F", -20, 18);
+    return g + s.label(G, "G", 6, 28) + s.label(H, "H", 24) + s.label(M, "M", 0, 28) + s.label(N, "N", 22, 18);
+  };
+
+  // (1) カ・キ・ク＝AG・AM・ANの真ん中
+  {
+    const [ka, ki, ku] = [G, M, N].map((q) => mid(A, q));
+    const s = sketch({ origin: [220, 60], scale: 0.85, ...dir });
+    const plane = [[0, 0, 2], [4, 0, 2], [0, 4, 2]];
+    let g = draw(s, section([...front, ...back], plane), section(sui, plane));
+    g += s.label(ka, "カ", 24, 14) + s.label(ki, "キ", -24, 10) + s.label(ku, "ク", 26, -8);
+    const t = top({ origin: [710, 130], scale: 75 });
+    g += t.grid(4, 4) + t.face([A, B, C, D], { color: INK }) + t.face([ka, ki, ku], { fill: YELLOW, opacity: 0.75, color: ORANGE }) + t.lines([[A, M], [A, G], [A, N], [M, N]], { width: 2, color: GRAY }) + t.dots([ka, ki, ku]);
+    g += t.label(A, "A", -18, -20) + t.label(G, "G", 18, 22) + t.label(M, "M", 0, 28) + t.label(N, "N", 26) + t.label(ka, "カ", 22, 18) + t.label(ki, "キ", -24, 12) + t.label(ku, "ク", 22, -18) + t.label([2, 0], "真上から見た図", 0, -56);
+    await save(RITTAI, "SK2023-4_1の見取り図.png", 1080, 640, g);
+  }
+
+  // (2) ア＝GMの真ん中、イ＝MNの真ん中、ウ・エ＝AN・AGを3：1に分ける点
+  const [a, i, u, e] = [mid(G, M), mid(M, N), mid(A, N, 0.75), mid(A, G, 0.75)];
+  {
+    const s = sketch({ origin: [240, 60], ...dir });
+    const plane = [[3, 0, 0], [3, 4, 0], [3, 0, 4]];
+    let g = draw(s, section([...front, ...back], plane), section(sui, plane));
+    g += s.label(a, "ア", 0, 28) + s.label(i, "イ", 24, 16) + s.label(u, "ウ", 26, -12) + s.label(e, "エ", -24, -8);
+    g += s.label([3.5, 0, 0], "1cm", 0, -22, { size: 22 }) + s.label([1.5, 0, 0], "3cm", 0, -22, { size: 22 });
+    // 側面CGHDの方から見た図：左が手前（C・G）、右がおく（D・H）
+    const v = top({ origin: [810, 190], scale: 75 });
+    const side = ([, y, z]) => [4 - y, z];
+    const w = (q, ...r) => v.label(side(q), ...r);
+    g += v.grid(4, 4) + v.face([C, G, H, D].map(side), { color: INK }) + v.lines([[A, G], [A, N]].map((l) => l.map(side)), { width: 2, color: GRAY });
+    g += v.face([a, i, u, e].map(side), { fill: YELLOW, opacity: 0.75, color: ORANGE }) + v.line(side(e), [1, 4], { width: 2.5, dash: "7 6" }) + v.dots([a, i, u, e].map(side));
+    g += w(C, "C", -18, -18) + w(D, "D（A）", 8, -22) + w(G, "G", -20, 10) + w(H, "H", 20, 10) + w(N, "N", 0, 26) + w(a, "ア", 0, 28) + w(i, "イ", 0, 28) + w(u, "ウ", 24, -14) + w(e, "エ", -20, -16);
+    g += v.label([1.75, 3], "1.5cm", -2, -22, { size: 22 }) + v.label([0.5, 4], "1cm", 0, 28, { size: 22 }) + v.label([2, 0], "側面CGHDの方から見た図", 0, -66);
+    await save(RITTAI, "SK2023-4_2の見取り図.png", 1180, 730, g);
+  }
+
+  // (3) Gをふくむ立体（N・G・ア・イ・ウ・エ）を、面Nアエで分ける
+  {
+    const at = (x) => {
+      const s = sketch({ origin: [0, 0], scale: 2, ...dir });
+      return { ...s, move: (body) => `<g transform="translate(${x},-740)">${body}</g>` };
+    };
+    const names = (s, q) => s.dots([a, e, N]) + s.label(a, "ア", -26, 10) + s.label(e, "エ", -20, -22) + s.label(N, "N", 28) + q;
+    const l = at(-300);
+    let g = l.move(
+      l.face([a, i, u, e], { fill: YELLOW, opacity: 0.75, color: "none" }) + l.face([a, e, N], { fill: BLUE, opacity: 0.1, color: "none" }) + l.lines([[a, i], [i, u], [i, N]], { width: 2, dash: "7 6" }) + l.lines([[a, e], [e, u], [u, N], [a, N], [e, N]]) +
+        l.dots([i, u]) + names(l, l.label(i, "イ", 24, -14) + l.label(u, "ウ", 0, -26)),
+    );
+    const r = at(200);
+    g += r.move(
+      r.face([a, G, N], { fill: ORANGE, opacity: 0.45, color: "none" }) + r.line(a, N, { width: 2, dash: "7 6" }) + r.lines([[a, e], [e, G], [a, G], [G, N], [e, N]]) + r.line(e, [3, 3, 4], { width: 2, dash: "4 5", color: BLUE }) + r.dots([G]) + r.dots([i], BLUE) + r.label(i, "イの場所", 58, -14, { size: 22, color: BLUE }) +
+        names(r, r.label(G, "G", 14, 28) + r.label(mid(a, G), "1cm", 0, 26, { size: 22 }) + r.label(mid(G, N), "2cm", 36, 16, { size: 22 }) + r.label([3, 3, 3.6], "1cm", 34, 0, { size: 22, color: BLUE })),
+    );
+    g += `<g font-size="26" fill="${INK}" text-anchor="middle"><text x="250" y="560">すい1：底面アイウエ・頂点N</text><text x="780" y="560">すい2：底面アGN・頂点エ</text></g>`;
+    await save(RITTAI, "SK2023-4_3の分け方.png", 1080, 590, g);
+  }
+}
+
 console.log(`見取り図を ${count}枚書き出しました`);
