@@ -1,4 +1,4 @@
-// 立体図形のカードの解説に入れる見取り図と、真上から見た図（自作）を、算数マスターの図のフォルダに書き出す。
+// 立体図形・平面図形のカードの解説に入れる見取り図・真上から見た図・考え方の図（自作）を、算数マスターの図のフォルダに書き出す。
 // 使い方：node scripts/sansu/mitorizu.mjs [ファイル名の一部] → npm run sansu
 // 手順（「見取り図入れて」と言われたとき）は docs/見取り図の入れ方.md
 //
@@ -102,7 +102,7 @@ async function save(dir, name, w, h, body) {
   count++;
 }
 
-const RITTAI = "07_立体図形/入試";
+const [RITTAI, HEIMEN] = ["07_立体図形/入試", "06_平面図形/入試"];
 
 // ───── 問題ごとの図 ─────
 
@@ -206,6 +206,90 @@ const RITTAI = "07_立体図形/入試";
     );
     g += `<g font-size="26" fill="${INK}" text-anchor="middle"><text x="250" y="560">すい1：底面アイウエ・頂点N</text><text x="780" y="560">すい2：底面アGN・頂点エ</text></g>`;
     await save(RITTAI, "SK2023-4_3の分け方.png", 1080, 590, g);
+  }
+}
+
+// 灘 2009年 2日目 大問5：3・4・5の直角三角形を6つ。O＝集まる点、ア＝右上の頂点、イ・ウ＝A・Cの三角形の直角の頂点
+// たての線を1本かき、直角をはさむ2つの直角三角形（オレンジと青）が、もとの三角形と同じ形になることを見せる
+{
+  const [O, a, e] = [[0, 0], [3, 4], [3, 0]];
+  /** O から p の向きに3cm進んだ直角の頂点と、そこから左へ直角に4cm進んだ頂点 */
+  const next = (p) => {
+    const [x, y] = p.map((v) => v / Math.hypot(...p));
+    return [[3 * x, 3 * y], [3 * x - 4 * y, 3 * y + 4 * x]];
+  };
+  const [i, A] = next(a);
+  const [u, C] = next(A);
+  const [B, D] = [A, C].map(([x, y]) => [x, -y]);
+  const [ka, ki] = [[i[0], 0], [i[0], A[1]]]; // イを通るたての線
+  const [ku, ke] = [[u[0], 0], [u[0], C[1]]]; // ウを通るたての線
+  if (!near([A[1] - B[1], C[1] - D[1]], [9.6, 3.52])) throw new Error("灘2009-5：図の AB・CD が答えと合わない");
+  const flat = ({ origin, scale }) => {
+    const t = pen(([x, y]) => [origin[0] + scale * x, origin[1] - scale * y]);
+    const unit = (p, q) => sub(q, p).map((v) => v / Math.hypot(...sub(q, p)));
+    return {
+      ...t,
+      /** 直角のしるし */
+      right: (p, q, r, size = 20 / scale) => {
+        const [m, n] = [unit(p, q), unit(p, r)].map((v) => v.map((k) => k * size));
+        const [s1, s2, s3] = [p.map((v, k) => v + m[k]), p.map((v, k) => v + m[k] + n[k]), p.map((v, k) => v + n[k])];
+        return t.lines([[s1, s2], [s2, s3]], { width: 2 });
+      },
+      /** 角 qpr の中に ● か × をかく。far＝頂点からのきょり（px） */
+      angle: (p, q, r, s, far = 44) => {
+        const [m, n] = [unit(p, q), unit(p, r)];
+        const w = unit([0, 0], m.map((v, k) => v + n[k]));
+        return t.label(p.map((v, k) => v + (w[k] * far) / scale), s, 0, 0, { size: 24, color: "#1d7a3a" });
+      },
+    };
+  };
+  const half = (t, list, opt) => list.map((tri) => t.face(tri, opt)).join("");
+  const up = [[O, e, a], [O, i, A], [O, u, C]];
+  const small = { size: 23 };
+
+  // 全体の作戦
+  {
+    const t = flat({ origin: [330, 330], scale: 56 });
+    let g = half(t, [...up, ...up.map((tri) => tri.map(([x, y]) => [x, -y]))], { color: INK, width: 2 });
+    g += t.line([-5.3, 0], [3.7, 0], { color: BLUE, width: 3, dash: "9 7" }) + t.line(A, B, { color: YELLOW, width: 4 }) + t.line(C, D, { color: ORANGE, width: 4 });
+    g += t.label(A, "A", 0, -22) + t.label(B, "B", 0, 24) + t.label(C, "C", -4, -22) + t.label(D, "D", -4, 24) + t.label(O, "O", 2, 46) + t.label([-4, 0], "おり目", 0, -20, { size: 22, color: BLUE });
+    g += `<g font-size="25" fill="${INK}"><text x="580" y="250">青い線でおると、上と下がぴったり重なる</text><text x="580" y="310">AB＝（青い線からAまでの高さ）×2</text><text x="580" y="360">CD＝（青い線からCまでの高さ）×2</text><text x="580" y="420">→ 上の半分だけ考える</text></g>`;
+    await save(HEIMEN, "ND2009-5_作戦.png", 1090, 660, g);
+  }
+
+  // (1) Aの高さ
+  {
+    const t = flat({ origin: [310, 640], scale: 115 });
+    let g = t.face([O, i, ka], { fill: ORANGE, opacity: 0.45 }) + t.face([i, ki, A], { fill: BLUE, opacity: 0.3 }) + half(t, up.slice(0, 2), { color: INK });
+    g += t.line([-2, 0], [3.5, 0], { width: 2 }) + t.line(A, [A[0], 0], { color: YELLOW, width: 5 });
+    g += t.right(e, O, a) + t.right(i, O, A) + t.right(ka, O, i) + t.right(ki, i, A);
+    g += t.angle(O, ka, i, "●") + t.angle(i, O, ka, "×", 62) + t.angle(i, ki, A, "●", 40) + t.angle(A, ki, i, "×", 78) + t.angle(a, O, e, "×", 78);
+    g += t.dots([O, i, A, a]) + t.label(O, "O", 0, 30) + t.label(a, "ア", 24, -14) + t.label(i, "イ", 28, 4) + t.label(A, "A", -14, -24) + t.label(ka, "カ", 0, 30) + t.label(ki, "キ", 14, -22);
+    g += t.label(mid(O, i), "3cm", -34, -14, small) + t.label(mid(i, A), "4cm", -22, 26, small) + t.label(mid(ka, i), "2.4cm", 42, 34, small) + t.label(mid(i, ki), "2.4cm", 44, 0, small) + t.label(mid(e, a), "4cm", 34, 0, small) + t.label(a, "Oア＝5cm", 30, -52, small);
+    g += t.label(mid(A, ki), "3.2cm", 0, -22, small) + t.label(mid(O, ka), "1.8cm", 0, 28, small) + t.label([A[0] / 2, 0], "1.4cm", 0, 28, small);
+    g += t.lines([[[0, -0.55], [3, -0.55]], [[0, -0.47], [0, -0.63]], [[3, -0.47], [3, -0.63]]], { color: GRAY, width: 2 }) + t.label([1.5, -0.55], "3cm", 0, 0, small);
+    g += t.label([A[0], A[1] / 2], "4.8cm", -46, 0, { size: 26 });
+    await save(HEIMEN, "ND2009-5_1のAの高さ.png", 860, 740, g);
+  }
+
+  // (2) Cの高さ と、同じ形の三角形3つ
+  {
+    const t = flat({ origin: [640, 640], scale: 115 });
+    let g = t.face([O, u, ku], { fill: ORANGE, opacity: 0.45 }) + t.face([u, ke, C], { fill: BLUE, opacity: 0.3 }) + t.face([O, u, C], { color: INK }) + t.line(u, A) + t.line([-5.1, 0], [0.5, 0], { width: 2 });
+    g += t.line(A, [A[0], 0], { color: GRAY, width: 2, dash: "7 6" }) + t.line(C, [C[0], 0], { color: YELLOW, width: 5 }) + t.right(u, O, C) + t.right(ku, O, u) + t.right(ke, C, u);
+    g += t.angle(u, O, ku, "×", 92) + t.angle(u, C, ke, "●", 62) + t.angle(C, u, ke, "×", 100) + t.angle(O, u, ku, "●", 36);
+    g += t.dots([O, u, A, C]) + t.label(O, "O", 10, 30) + t.label(A, "A", 0, -26) + t.label(C, "C", -24, -8) + t.label(u, "ウ", 26, -6) + t.label(ku, "ク", 0, 30) + t.label(ke, "ケ", 24, 6);
+    g += t.label(mid(u, C), "4cm", -8, -24, small) + t.label(mid(O, u), "3cm", 34, -6, small) + t.label([C[0], C[1] / 2], "1.76cm", -52, 0, { size: 26 });
+    // 同じ形の三角形を、同じ向きにそろえてならべる（よこ・たて・ななめ）
+    const row = (x, k, fill, opacity, names, [yoko, tate, naname], title) => {
+      const r = flat({ origin: [x, 560], scale: 88 });
+      const [p, q, s] = [[0, 0], [0, A[1] * k], [-A[0] * k, 0]];
+      let b = r.face([p, q, s], { fill, opacity, color: INK }) + r.right(p, q, s, 0.18) + r.label(q, names[0], 0, -22) + r.label(p, names[1], -20, 8) + r.label(s, names[2], 22, 8);
+      b += r.label(mid(p, q), tate, -38, 0, small) + r.label(mid(p, s), yoko, 0, 28, small) + r.label(mid(q, s), naname, 40, -8, small);
+      return b + r.label([0.6 * k, 0], title, 0, 74, small);
+    };
+    g += row(850, 1, GRAY, 0.2, ["A", "", "O"], ["1.4", "4.8", "5"], "もとの形") + row(1090, 0.6, ORANGE, 0.45, ["ウ", "ク", "O"], ["0.84", "2.88", "3"], "×3/5") + row(1310, 0.8, BLUE, 0.3, ["C", "ケ", "ウ"], ["1.12", "3.84", "4"], "×4/5");
+    await save(HEIMEN, "ND2009-5_2のCの高さ.png", 1480, 710, g);
   }
 }
 
