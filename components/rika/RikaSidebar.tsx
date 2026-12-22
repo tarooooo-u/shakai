@@ -19,6 +19,7 @@ export type RikaPage =
   | { kind: "sheets" }
   | { kind: "sheet"; id: string }
   | { kind: "shibumaku" }
+  | { kind: "michi" }
   | { kind: "credits" };
 
 /** テーマ：タグで分野をまたいで問題を集める（社会の「テーマ」と同じ。問題が1つもないテーマは出さない） */
@@ -161,6 +162,7 @@ export default function RikaSidebar({
 
       <Heading collapsed={collapsed}>入試の問題</Heading>
       <Item {...nav} to={{ kind: "shibumaku" }} mark="渋" label="渋幕対策" />
+      <Item {...nav} to={{ kind: "michi" }} mark="道" label="考え方の道すじ" />
 
       <Heading collapsed={collapsed}>おうちの人</Heading>
       <Item {...nav} to={{ kind: "credits" }} mark="©" label="画像・データの出典" />

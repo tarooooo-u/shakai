@@ -22,6 +22,7 @@ import type { Grade } from "@/lib/types";
 import { ProfileBadge } from "../ProfileGate";
 import SubjectSwitch, { useSubjectGuard } from "../SubjectSwitch";
 import { Section, SmallChip } from "../ui";
+import RikaMichi from "./RikaMichi";
 import RikaQuiz from "./RikaQuiz";
 import RikaResult from "./RikaResult";
 import { RikaSheetView, RikaSheetsPage } from "./RikaSheets";
@@ -130,6 +131,8 @@ function Main({ profile }: { profile: Profile }) {
       }
       case "shibumaku":
         return <RikaShibumaku />;
+      case "michi":
+        return <RikaMichi />;
       case "credits":
         return <Credits />;
     }
