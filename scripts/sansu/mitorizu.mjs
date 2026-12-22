@@ -58,6 +58,33 @@ const cross = (a, b, c, d) => {
   if (!near(p, mid(c, d, (uv * dot(u, w) - uu * dot(v, w)) / det))) throw new Error("cross: ねじれの位置で交わらない");
   return p;
 };
+/** でっぱりだけの立体（面 faces の一覧。頂点はまわる順）の、見える面・見える辺（front）・見えない辺（back）。dir は sketch と同じ向き */
+const hull = (faces, { right, front, down }) => {
+  let eye = outer([right[0], front[0], down[0]], [right[1], front[1], down[1]]); // 見ている人の方へ向かう向き（上から見る）
+  if (eye[2] > 0) eye = eye.map((v) => -v);
+  const all = faces.flat();
+  const g = [0, 1, 2].map((i) => all.reduce((s, p) => s + p[i], 0) / all.length);
+  const seen = faces.filter((f) => {
+    const n = outer(sub(f[1], f[0]), sub(f[2], f[0]));
+    return dot(n, eye) * dot(n, sub(f[0], g)) > 1e-9;
+  });
+  const edges = [];
+  for (const f of faces) f.forEach((a, i) => {
+    const b = f[(i + 1) % f.length];
+    const old = edges.find(({ e: [p, q] }) => (near(p, a) && near(q, b)) || (near(p, b) && near(q, a)));
+    if (old) old.see ||= seen.includes(f);
+    else edges.push({ e: [a, b], see: seen.includes(f) });
+  });
+  return { faces: seen, front: edges.filter((v) => v.see).map((v) => v.e), back: edges.filter((v) => !v.see).map((v) => v.e) };
+};
+/** でっぱりだけの立体の体積（中の1点と各面を結んだすい体の合計） */
+const volume = (faces) => {
+  const all = faces.flat();
+  const g = [0, 1, 2].map((i) => all.reduce((s, p) => s + p[i], 0) / all.length);
+  let v = 0;
+  for (const f of faces) for (let i = 1; i < f.length - 1; i++) v += Math.abs(dot(sub(f[0], g), outer(sub(f[i], f[0]), sub(f[i + 1], f[0])))) / 6;
+  return v;
+};
 
 // ───── かく ─────
 
@@ -290,6 +317,234 @@ const [RITTAI, HEIMEN] = ["07_立体図形/入試", "06_平面図形/入試"];
     };
     g += row(850, 1, GRAY, 0.2, ["A", "", "O"], ["1.4", "4.8", "5"], "もとの形") + row(1090, 0.6, ORANGE, 0.45, ["ウ", "ク", "O"], ["0.84", "2.88", "3"], "×3/5") + row(1310, 0.8, BLUE, 0.3, ["C", "ケ", "ウ"], ["1.12", "3.84", "4"], "×4/5");
     await save(HEIMEN, "ND2009-5_2のCの高さ.png", 1480, 710, g);
+  }
+}
+
+// 灘 2010年 2日目 大問2：(1) 四角すい (2) 立方体から、さかさまの四角すいを取りのぞいた立体
+{
+  const { p, front, back } = box(6);
+  const { A, B, C, D, E, F, G, H } = p;
+  const dir = { right: [54, 0], front: [-16, 26], down: [0, 54] };
+  const thin = { color: GRAY, width: 1.5 };
+  const small = { size: 22 };
+  {
+    const sui = [[E, F, G, H], [A, E, F], [A, E, H], [A, F, G], [A, G, H]];
+    if (Math.abs(volume(sui) - 72) > 1e-6) throw new Error("灘2010-2：四角すいの体積が72でない");
+    const e = hull(sui, dir);
+    const s = sketch({ origin: [190, 110], ...dir });
+    let g = s.lines([...front, ...back], thin) + s.face([A, F, G, H], { fill: YELLOW, opacity: 0.4, color: "none" }) + s.lines(e.back, { dash: "8 6" }) + s.lines(e.front, { width: 3.5 }) + s.dots([A]);
+    g += s.label(A, "ア", -22, -18) + s.label(E, "イ", 22, -18) + s.label(F, "ウ", -24, 10) + s.label(G, "エ", 12, 28) + s.label(H, "オ", 26, 4);
+    g += s.label(mid(A, E), "6cm", 32, 24, small) + s.label(mid(F, G), "6cm", 0, 28, small) + s.label(mid(G, H), "6cm", 36, 8, small) + s.label([3, 0, 0], "見取り図", 0, -62);
+    const t = top({ origin: [690, 150], scale: 52 });
+    g += t.face([A, F, G], { fill: YELLOW, opacity: 0.55, color: "none" }) + t.face([A, G, H], { fill: ORANGE, opacity: 0.4, color: "none" }) + t.face([A, B, C, D], { color: INK, width: 3 }) + t.line(A, G, { width: 3 }) + t.dots([A]);
+    g += t.label(A, "ア（真下がイ）", 0, -26) + t.label(F, "ウ", -24, 14) + t.label(G, "エ", 24, 14) + t.label(H, "オ", 24, -12) + t.label([2, 4], "Aの1枚目", 0, 0, small) + t.label([4, 2], "Aの2枚目", 0, 0, small) + t.label([3, 0], "真上から見た図", 0, -102);
+    await save(RITTAI, "ND2010-2_1の見取り図.png", 1080, 640, g);
+  }
+  {
+    const s = sketch({ origin: [170, 130], ...dir });
+    let g = s.lines(back, { width: 2, dash: "8 6" }) + s.face([A, B, G, D], { fill: ORANGE, opacity: 0.45, color: "none" }) + s.lines([[A, G]], { color: ORANGE, dash: "8 6" }) + s.lines(front) + s.lines([[B, G], [D, G]], { color: ORANGE, width: 3 }) + s.dots([C, G]);
+    g += s.label(C, "カ", 26, 12) + s.label(G, "キ", 12, 28) + s.label(A, "ク", -14, -24) + s.label(E, "ケ", 22, -18) + s.label([3, 0, 0], "取りのぞく四角すい（オレンジ）", 20, -78, small);
+    const r = sketch({ origin: [630, 130], ...dir });
+    g += r.lines([[B, C], [C, D], [C, G]], { ...thin, dash: "4 5" });
+    g += r.face([A, B, G], { fill: YELLOW, opacity: 0.75, color: "none" }) + r.face([A, G, D], { fill: YELLOW, opacity: 0.5, color: "none" }) + r.face([B, F, G], { fill: YELLOW, opacity: 0.25, color: "none" }) + r.face([D, G, H], { fill: YELLOW, opacity: 0.25, color: "none" });
+    g += r.lines(back, { dash: "8 6" }) + r.lines([[A, B], [A, D], [A, G], [B, G], [D, G], [B, F], [F, G], [G, H], [D, H]], { width: 3.5 }) + r.dots([G]);
+    g += r.label(G, "キ", 12, 28) + r.label(A, "ク", -14, -24) + r.label(E, "ケ", 22, -18) + r.label([3, 0, 0], "のこった立体（答え）", 0, -78, small);
+    const t = top({ origin: [1090, 180], scale: 46 });
+    g += t.face([A, B, C], { fill: YELLOW, opacity: 0.75, color: "none" }) + t.face([A, C, D], { fill: YELLOW, opacity: 0.5, color: "none" }) + t.face([A, B, C, D], { color: INK, width: 3 }) + t.line(A, C, { width: 3 }) + t.dots([C]);
+    g += t.label(A, "ク", -18, -20) + t.label(C, "キ（深さ6cm）", -50, 30) + t.label([2, 4], "ななめの面", 0, 0, { size: 20 }) + t.label([4, 2], "ななめの面", 0, 0, { size: 20 }) + t.label([3, 0], "真上から見た図", 0, -128, small);
+    await save(RITTAI, "ND2010-2_2の見取り図.png", 1420, 660, g);
+  }
+}
+
+// 渋渋 2014年 1回 大問3：立方体のかどを8つ切り落とした立体。(3) は展開図を実際に組み立てて、頂点の名前を計算で出す
+{
+  const { p: q, front, back } = box(6);
+  const V = { A: [0, 3, 0], B: [3, 6, 0], C: [6, 3, 0], D: [3, 0, 0], P: [0, 6, 3], ア: [6, 6, 3], イ: [6, 0, 3], ウ: [0, 0, 3], エ: [3, 6, 6], オ: [6, 3, 6], カ: [3, 0, 6], キ: [0, 3, 6] };
+  const F = ["ABCD", "PBアエ", "Cイオア", "Dウカイ", "AウキP", "エオカキ", "ABP", "BCア", "CDイ", "DAウ", "Pエキ", "アオエ", "イカオ", "ウキカ"]; // 面（頂点はまわる順）
+  const faces = F.map((f) => [...f].map((k) => V[k]));
+  if (Math.abs(volume(faces) - 180) > 1e-6) throw new Error("渋渋2014-3：体積が180でない");
+  const dir = { right: [66, 0], front: [-18, 26], down: [0, 66] };
+  const e = hull(faces, dir);
+  if (e.front.length + e.back.length !== 24) throw new Error("渋渋2014-3：辺が24本でない");
+  const small = { size: 22 };
+  const at = { A: [-22, -8], B: [6, 28], C: [24, -8], D: [0, -24], P: [-24, 4], ア: [-40, 0], イ: [26, 0], ウ: [22, -12], エ: [0, 28], オ: [24, 14], カ: [4, -24], キ: [-24, 10] };
+  const names = (s, keys) => keys.map((k) => s.label(V[k], k, ...at[k])).join("");
+
+  // 立方体の中に入れた見取り図と、真上から見た図
+  {
+    const s = sketch({ origin: [200, 110], ...dir });
+    let g = s.lines([...front, ...back], { color: GRAY, width: 1.5 }) + s.face([V.B, V.C, q.C], { fill: ORANGE, opacity: 0.5 }) + s.face([V.B, V.ア, q.C], { fill: ORANGE, opacity: 0.5 }) + s.face([V.C, V.ア, q.C], { fill: ORANGE, opacity: 0.5 });
+    g += e.faces.map((f) => s.face(f, { fill: YELLOW, opacity: f.length === 4 ? 0.45 : 0.2, color: "none" })).join("") + s.lines(e.back, { width: 2, dash: "7 6" }) + s.lines(e.front, { width: 3.5 });
+    g += names(s, [..."ABCDP"]) + s.label(mid(V.B, q.C), "3cm", 0, 20, small) + s.label(mid(q.C, V.ア), "3cm", 32, 8, small) + s.label(mid(q.C, V.C), "3cm", 34, 0, small) + s.label(mid(q.F, q.G), "6cm", 0, 56, small) + s.label([3, 0, 0], "立方体の中にかいた見取り図", 0, -72);
+    const t = top({ origin: [780, 130], scale: 62 });
+    g += t.face([q.A, q.B, q.C, q.D], { fill: YELLOW, opacity: 0.2, color: INK, width: 3 }) + t.face([V.A, V.B, V.C, V.D], { fill: YELLOW, opacity: 0.55, color: INK, width: 3 }) + t.line(V.A, V.C, { color: BLUE, width: 3, dash: "9 7" }) + t.line(V.B, V.D, { color: BLUE, width: 3, dash: "9 7" });
+    g += t.label(V.A, "A", -24) + t.label(V.B, "B", 0, 28) + t.label(V.C, "C", 24) + t.label(V.D, "D", 0, -24) + t.label(q.B, "P", -20, 18) + t.label([1.7, 3], "6cm", 0, -20, { ...small, color: BLUE }) + t.label([3, 0], "真上から見た図", 0, -92);
+    await save(RITTAI, "SS2014-3_見取り図と真上から.png", 1210, 680, g);
+  }
+
+  // 展開図：となりの面を1つずつ外側にひらく。steps＝[もとの面の番号, もとの面の何本目の辺, 何角形]（0番＝まん中の正方形）
+  {
+    /** 辺 ab の外側（進む向きの左）に、正 n 角形をつける */
+    const grow = (a, b, n) => {
+      const pts = [b, a];
+      const turn = (2 * Math.PI) / n;
+      while (pts.length < n) {
+        const [[x1, y1], [x2, y2]] = pts.slice(-2);
+        const [dx, dy] = [x2 - x1, y2 - y1];
+        pts.push([x2 + dx * Math.cos(turn) - dy * Math.sin(turn), y2 + dx * Math.sin(turn) + dy * Math.cos(turn)]);
+      }
+      return pts;
+    };
+    /** 辺 ab をはさんで、面 from のとなりにある面の頂点を、b, a からまわる順に */
+    const across = (from, a, b) => {
+      const f = F.find((k) => k !== from.id && k.includes(a) && k.includes(b));
+      const i = f.indexOf(a);
+      const ordered = f[(i + 1) % f.length] === b ? [...f.slice(0, i + 1)].reverse().join("") + [...f.slice(i + 1)].reverse().join("") : f.slice(i) + f.slice(0, i);
+      return { id: f, keys: [b, ...ordered.slice(0, -1)] };
+    };
+    // 0＝正方形ABCD（図の向きに合わせて置く）から始める
+    const c30 = [Math.cos(Math.PI / 6), 0.5];
+    const [pc, pd] = [[0, 0], [-c30[0], -c30[1]]];
+    const net = [{ id: "ABCD", keys: [..."CDAB"], pts: [pc, pd, [pd[0] - 0.5, pd[1] + c30[0]], [-0.5, c30[0]]] }];
+    const open = (i, a, b, n) => {
+      const f = net[i];
+      const [ia, ib] = [a, b];
+      const [ka, kb] = [f.keys[ia], f.keys[ib]];
+      const nb = across(f, ka, kb);
+      if (nb.keys.length !== n) throw new Error(`渋渋2014-3：${f.id} の ${ka}${kb} のとなりが${n}角形でない`);
+      const center = (pts) => [0, 1].map((k) => pts.reduce((s, v) => s + v[k], 0) / pts.length);
+      let pts = grow(f.pts[ia], f.pts[ib], n);
+      const [m, o] = [mid(f.pts[ia], f.pts[ib]), center(f.pts)];
+      if (dot(sub(center(pts), m), sub(o, m)) > 0) {
+        // 内側にできたら、辺でひっくり返す
+        const w = sub(f.pts[ib], f.pts[ia]);
+        pts = pts.map((v) => mid(v, mid(f.pts[ia], f.pts[ib], dot(sub(v, f.pts[ia]), w) / dot(w, w)), 2));
+      }
+      net.push({ ...nb, pts });
+      return net.length - 1;
+    };
+    // 面の頂点の番号は [辺のb, 辺のa, その先…]
+    open(0, 2, 3, 3); // 1：ABP
+    open(0, 3, 0, 3); // 2：Bの右の三角形
+    const l = open(0, 0, 1, 3); // 3：CDの三角形。頂点は [D, C, 先]
+    const mid0 = open(l, 1, 2, 4); // 4：まん中の正方形 [先, C, 右下, 右上]
+    const ul = open(l, 2, 0, 4); // 5：左上の正方形 [D, 先, 上, 左]
+    const ul3 = open(ul, 3, 0, 3); // 6：その左の三角形 [D, 左, 先]
+    open(ul3, 1, 2, 4); // 7：左はしの正方形
+    const t3 = open(mid0, 0, 3, 3); // 8：上の三角形 [右上, 左上, 先]
+    const t4 = open(t3, 0, 2, 4); // 9：右上の正方形 [先, 右上, …]
+    open(t4, 0, 3, 3); // 10
+    open(t4, 3, 2, 3); // 11
+    const r3 = open(mid0, 2, 3, 3); // 12：右の三角形 [右上, 右下, 先]
+    open(r3, 1, 2, 4); // 13：右下の正方形
+    if (new Set(net.map((f) => f.id)).size !== 14) throw new Error("渋渋2014-3：展開図の面が14こそろわない");
+
+    const s = sketch({ origin: [150, 130], ...dir, scale: 0.95 });
+    const near4 = (id) => id.includes("P");
+    const paint = (id) => ({ fill: near4(id) ? (id.length === 4 ? YELLOW : ORANGE) : "none", opacity: 0.45, color: INK });
+    let g = F.filter((id, i) => near4(id) && e.faces.includes(faces[i])).map((id) => s.face([...id].map((k) => V[k]), { ...paint(id), color: "none" })).join("");
+    g += s.lines(e.back, { width: 2, dash: "7 6" }) + s.lines(e.front, { width: 3 }) + s.dots([V.P]) + names(s, Object.keys(V)) + s.label([3, 0, 0], "見取り図（頂点に名前をつける）", 10, -86, small);
+    const t = top({ origin: [960, 440], scale: 118 });
+    g += net.map((f) => t.face(f.pts, paint(f.id))).join("");
+    // 同じ場所の点は1つにまとめ、名前は面の外側に出す
+    const pts = [];
+    for (const f of net) f.keys.forEach((k, i) => {
+      const o = pts.find((v) => near(v.p, f.pts[i]));
+      if (o && o.k !== k) throw new Error("渋渋2014-3：同じ点に2つの名前");
+      const c = [0, 1].map((j) => f.pts.reduce((a, v) => a + v[j], 0) / f.pts.length);
+      const w = sub(f.pts[i], c).map((v) => v / Math.hypot(...sub(f.pts[i], c)));
+      if (o) o.w = o.w.map((v, j) => v + w[j]);
+      else pts.push({ p: f.pts[i], k, w });
+    });
+    const same = pts.filter((v) => v.k === "P");
+    g += t.dots(same.map((v) => v.p));
+    for (const { p, k, w } of pts) {
+      const n = Math.hypot(...w) || 1;
+      g += t.label(p, k, (w[0] / n) * 24, (w[1] / n) * 24, { size: 24, color: k === "P" ? ORANGE : INK });
+    }
+    g += `<text x="900" y="44" font-size="22" text-anchor="middle" fill="${INK}">展開図（同じ名前＝組み立てると重なる）</text>`;
+    await save(RITTAI, "SS2014-3_3の重なる点.png", 1290, 710, g);
+  }
+}
+
+// 渋渋 2018年 1回 大問3：立方体からかどの三角すいを取った立体A（1つ）・B（向かい合う2つ）
+{
+  const { p, front, back } = box(6);
+  const { A, B, C, D, E, F, G, H } = p;
+  const dir = { right: [58, 0], front: [-18, 24], down: [0, 58] };
+  const small = { size: 22 };
+  const solidA = [[E, F, G, H], [A, B, F, E], [A, D, H, E], [A, B, D], [B, F, G], [D, G, H], [B, D, G]];
+  const solidB = [[B, D, G], [A, F, H], [A, B, D], [B, F, G], [D, G, H], [A, B, F], [F, G, H], [A, D, H]];
+  if (Math.abs(volume(solidA) - 180) > 1e-6 || Math.abs((volume(solidB) * 1000) / 216 - 2000 / 3) > 1e-6) throw new Error("渋渋2018-3：体積が答えと合わない");
+  const kado = (s) => s.lines([[B, C], [C, D], [C, G]], { color: GRAY, width: 1.5, dash: "4 5" });
+  const at = { A: ["ア", -8, -22], B: ["イ", -24, 0], D: ["ウ", 24, -6], E: ["エ", 20, -18], F: ["オ", -22, 14], G: ["カ", 8, 28], H: ["キ", 26, 4], C: ["ク", 24, 14] };
+  const names = (s, keys, to = (v) => v) => [...keys].map((k) => s.label(to(p[k]), ...at[k])).join("");
+
+  // (1) 展開図の例
+  {
+    const e = hull(solidA, dir);
+    const s = sketch({ origin: [170, 260], ...dir });
+    let g = kado(s) + s.face([B, D, G], { fill: YELLOW, opacity: 0.6, color: "none" }) + s.lines(e.back, { width: 2, dash: "7 6" }) + s.lines(e.front, { width: 3 }) + names(s, "ABDEFGH") + s.label(mid(mid(B, D), G, 1 / 3), "①") + s.label([3, 0, 0], "立体A", 0, -72);
+    const t = top({ origin: [800, 440], scale: 30 });
+    const r = 3 * Math.sqrt(3);
+    const [e2, f2, g2, h2, b3, d3] = [[0, 0], [0, 6], [6, 6], [6, 0], [0, 12], [12, 0]];
+    const z = [3 + r, 9 + r];
+    if (Math.abs(Math.hypot(...sub(z, g2)) - Math.hypot(...sub(b3, g2))) > 1e-9) throw new Error("渋渋2018-3：①が正三角形でない");
+    const list = [[e2, f2, g2, h2], [e2, [-6, 0], [-6, 6], f2], [e2, h2, [6, -6], [0, -6]], [[0, -6], [6, -6], [0, -12]], [f2, g2, b3], [h2, g2, d3]];
+    g += list.map((f) => t.face(f, { color: INK })).join("") + t.face([b3, g2, z], { fill: YELLOW, opacity: 0.6, color: INK });
+    for (const [v, k, dx, dy] of [[e2, "エ", 18, 18], [f2, "オ", -16, 20], [g2, "カ", 24, 4], [h2, "キ", 18, -18], [[-6, 0], "ア", -22, 0], [[-6, 6], "イ", -22, 0], [[0, -6], "ア", -22, 0], [[6, -6], "ウ", 22, 0], [[0, -12], "イ", -22, 0], [b3, "イ", -22, 4], [d3, "ウ", 22, 0], [z, "ウ", 22, 8]]) g += t.label(v, k, dx, dy, small);
+    g += t.label([3 + r / 3, 9 + r / 3], "①") + `<text x="1080" y="60" font-size="26" text-anchor="middle" fill="${INK}">展開図の例</text>`;
+    await save(RITTAI, "SS2018-3_1の展開図.png", 1220, 910, g);
+  }
+
+  // (2) ①を下にして置く。下向き＝エからクへ向かう向き
+  {
+    const [e1, e2, e3] = [[1, -1, 0], [-1, -1, -2], [1, 1, -1]].map((v) => v.map((n) => n / Math.hypot(...v)));
+    const put = (v) => [e1, e2, e3].map((u) => dot(sub(v, E), u));
+    const faces = solidA.map((f) => f.map(put));
+    const d2 = { right: [56, 0], front: [-14, 22], down: [0, 56] };
+    const e = hull(faces, d2);
+    const s = sketch({ origin: [340, 130], ...d2 });
+    const tri = [B, D, G].map(put);
+    let g = s.face(tri, { fill: YELLOW, opacity: 0.6, color: "none" }) + s.lines(e.back, { width: 2, dash: "7 6" }) + s.lines(e.front, { width: 3 }) + s.dots([put(E)]);
+    const c = [0, 0, 0];
+    const outward = (pen0, keys, far) => [...keys].map((k) => {
+      const [x, y] = put(p[k]);
+      const n = Math.hypot(x, y) || 1;
+      return pen0.label(put(p[k]), at[k][0], (x / n) * far, (y / n) * far);
+    }).join("");
+    g += outward(s, "ABDFGH", 28) + s.label(c, "エ", 0, -28) + s.label(mid(mid(tri[0], tri[1]), tri[2], 1 / 3), "①") + `<text x="340" y="50" font-size="26" text-anchor="middle" fill="${INK}">①を下にして置いた立体A</text>`;
+    const t = top({ origin: [900, 350], scale: 50 });
+    const six = [A, B, F, G, H, D].map(put);
+    if (six.some((v) => Math.abs(Math.hypot(v[0], v[1]) - Math.hypot(...sub(six[0], six[1]).slice(0, 2))) > 1e-9)) throw new Error("渋渋2018-3：正六角形でない");
+    g += t.face(tri, { fill: YELLOW, opacity: 0.45, color: INK, width: 0 }) + t.lines([[tri[0], tri[1]], [tri[1], tri[2]], [tri[2], tri[0]]], { width: 2, dash: "7 6" }) + t.lines([A, F, H].map((v) => [put(E), put(v)]), { width: 3 }) + t.face(six, { color: BLUE, width: 5 }) + t.dots([put(E)]);
+    g += outward(t, "ABDFGH", 28) + t.label(c, "エ", 24, -20) + `<text x="900" y="50" font-size="26" text-anchor="middle" fill="${INK}">真上から見た図</text>`;
+    await save(RITTAI, "SS2018-3_2の真上から.png", 1220, 660, g);
+  }
+
+  // (3)(4) 立体Bと、ア・エ・カ・クを通る面で切った図
+  {
+    const e = hull(solidB, dir);
+    const [m, n] = [mid(A, C), mid(E, G)]; // ケ・コ
+    const [sa, shi] = [cross(m, G, C, E), cross(A, n, C, E)];
+    if (!near(sa, mid(C, E, 1 / 3)) || !near(shi, mid(C, E, 2 / 3))) throw new Error("渋渋2018-3：対角線が3等分にならない");
+    const s = sketch({ origin: [170, 130], ...dir });
+    let g = s.lines([...front, ...back], { color: GRAY, width: 1.5, dash: "4 5" }) + s.face([A, F, H], { fill: ORANGE, opacity: 0.3, color: "none" }) + s.face([B, D, G], { fill: YELLOW, opacity: 0.6, color: "none" });
+    g += s.lines(e.back, { width: 2, dash: "7 6" }) + s.lines(e.front, { width: 3 }) + names(s, "ABCDEFGH") + s.label([3, 0, 0], "立体B（クとエのかどを取る）", 10, -84);
+    const k = sketch({ origin: [710, 130], ...dir });
+    g += k.lines([...front, ...back], { color: GRAY, width: 1.5 }) + k.face([A, C, G, E], { fill: BLUE, opacity: 0.15 }) + k.face([B, D, G], { fill: YELLOW, opacity: 0.4 }) + k.face([A, F, H], { fill: ORANGE, opacity: 0.25 }) + k.line(C, E, { width: 3 }) + k.lines([[m, G], [A, n]], { color: BLUE, width: 3 }) + k.dots([m, n, sa, shi]);
+    g += names(k, "ACEG") + k.label(m, "ケ", 0, -20) + k.label(n, "コ", -4, 30) + k.label([3, 0, 0], "青い面で切る", 10, -84);
+    // 青い面を正面から見る：よこ＝正方形の対角線、たて＝1辺
+    const flat = ([x, , z]) => [x * Math.SQRT2, z];
+    const t = top({ origin: [1220, 170], scale: 58 });
+    const f = (...r) => t.face(r.map(flat), { color: INK, width: 3 });
+    const w = (v, ...r) => t.label(flat(v), ...r);
+    g += t.face([m, C, sa].map(flat), { fill: BLUE, opacity: 0.25, color: "none" }) + t.face([G, E, sa].map(flat), { fill: BLUE, opacity: 0.12, color: "none" }) + f(A, C, G, E) + t.line(flat(m), flat(G), { color: YELLOW, width: 5 }) + t.line(flat(A), flat(n), { color: ORANGE, width: 5 }) + t.line(flat(C), flat(E), { width: 3 }) + t.dots([m, n, sa, shi].map(flat));
+    g += w(A, "ア", -20, -16) + w(C, "ク", 22, -16) + w(G, "カ", 22, 16) + w(E, "エ", -20, 16) + w(m, "ケ", 0, -24) + w(n, "コ", 0, 28) + w(sa, "サ", 30, 12) + w(shi, "シ", -38, 0);
+    for (const [a, b] of [[C, sa], [sa, shi], [shi, E]]) g += w(mid(a, b), "1", -8, -20, { size: 24, color: "#1d7a3a" });
+    g += t.label([3 * Math.SQRT2, 0], "青い面を正面から見た図", 0, -84);
+    g += `<g font-size="24" text-anchor="middle" fill="${INK}"><text x="1466" y="600">立体Aの高さ＝サからエ＝2つ分</text><text x="1466" y="640">立体Bの高さ＝サからシ＝1つ分</text></g>`;
+    await save(RITTAI, "SS2018-3_4の高さ.png", 1790, 670, g);
   }
 }
 
