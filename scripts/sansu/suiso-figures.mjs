@@ -776,3 +776,164 @@ await save(
   })(),
 );
 console.log(`水槽の図を書き出しました：${OUT}`);
+
+// ───── 水槽の面積図（横＝底面積、たて＝高さ、中＝体積と時間） ─────
+
+/** 面積図の1マス。中に体積（太字）と時間などを書く */
+const cell = (x, y, w, h, fill, rows) =>
+  rect(x, y, w, h, fill, INK) + rows.map(([s, o = {}], i) => text(x + w / 2, y + h / 2 + (i - (rows.length - 1) / 2) * 32, s, { size: 24, ...o })).join("");
+const VOL = { weight: 700 };
+const TIME = { color: RED, weight: 700 };
+/** 高さの寸法（左がわ） */
+const tall = (x, y, h, s) => line(x, y + 4, x, y + h - 4, { color: BLUE, width: 2 }) + text(x - 10, y + h / 2, s, { size: 22, color: BLUE, anchor: "end" });
+
+await save(
+  "M_面積図.png",
+  1080,
+  470,
+  (() => {
+    const [x, b] = [170, 380];
+    return (
+      title(800, 90, "水槽の面積図") +
+      cell(x, b - 210, 450, 210, W[0], [["600×10＝6000cm³", VOL], ["12分", TIME]]) +
+      cell(x, b - 315, 300, 105, W[1], [["400×5＝2000cm³", VOL], ["？分", TIME]]) +
+      tall(x - 14, b - 210, 210, "10cm") +
+      tall(x - 14, b - 315, 105, "5cm") +
+      text(x + 225, b + 28, "底面積 600cm²", { size: 22, color: BLUE }) +
+      text(x + 150, b - 335, "底面積 400cm²", { size: 22, color: BLUE }) +
+      text(680, 150, "横 ＝ 底面積（cm²）", { anchor: "start", color: BLUE }) +
+      text(680, 192, "たて ＝ 高さ（cm）", { anchor: "start", color: BLUE }) +
+      text(680, 234, "中 ＝ 体積（cm³）と時間", { anchor: "start", weight: 700 }) +
+      text(680, 300, "1分の量：6000÷12＝500cm³", { anchor: "start", size: 22 }) +
+      text(680, 338, "上の段：2000÷500＝4分", { anchor: "start", size: 22, color: RED, weight: 700 })
+    );
+  })(),
+);
+
+await save(
+  "WG2011-2_面積図.png",
+  1180,
+  560,
+  (() => {
+    const [b, s, w] = [480, 8, 330];
+    const tank = (x, name, parts) =>
+      title(x + w / 2, 32, name) +
+      parts +
+      tankEdge(x, b - 50 * s, w, b) +
+      line(x - 8, b - 32 * s, x + w + 8, b - 32 * s, { color: RED, width: 2, dash: "8 6" }) +
+      text(x + w + 14, b - 32 * s, "穴", { size: 22, color: RED, anchor: "start" }) +
+      text(x - 12, b - 32 * s, "32cm", { size: 22, color: BLUE, anchor: "end" }) +
+      text(x - 12, b - 50 * s, "50cm", { size: 22, color: BLUE, anchor: "end" }) +
+      text(x + w / 2, b + 30, "底面積 4000cm²", { size: 22, color: BLUE });
+    return (
+      tank(
+        110,
+        "(1) 40cm → 32cm にへる",
+        rect(110, b - 32 * s, w, 32 * s, W[0]) +
+          cell(110, b - 40 * s, w, 8 * s, "#f8c9c2", [["4000×8＝32000cm³", VOL], ["800秒でへった", TIME]]) +
+          text(98, b - 40 * s, "40cm", { size: 22, color: BLUE, anchor: "end" }) +
+          text(110 + w / 2, b - 16 * s, "ここは変わらない", { size: 22, color: GRAY }),
+      ) +
+      tank(
+        680,
+        "(2) 32cm → 50cm にふえる",
+        rect(680, b - 32 * s, w, 32 * s, W[0]) + cell(680, b - 50 * s, w, 18 * s, W[1], [["4000×18＝72000cm³", VOL], ["400秒でふえた", TIME]]) + text(680 + w / 2, b - 16 * s, "まだもれていない", { size: 22, color: GRAY }),
+      ) +
+      text(110 + w / 2, b + 66, "32000÷800＝毎秒40cm³ ずつへる", { size: 22, weight: 700 }) +
+      text(680 + w / 2, b + 66, "72000÷400＝毎秒180cm³ ずつふえる", { size: 22, weight: 700 })
+    );
+  })(),
+);
+
+await save(
+  "ND2016-2-2_面積図.png",
+  1000,
+  520,
+  (() => {
+    const [x, b, u, s] = [130, 440, 36, 4.8];
+    const three = (v, a, c) => [[v, VOL], [`Aだけ ${a}秒`, { ...TIME, size: 22 }], [`Bだけ ${c}秒`, { color: GREEN, weight: 700, size: 22 }]];
+    return (
+      cell(x, b - 50 * s, 8 * u, 50 * s, W[0], three("水 240", 240, 192)) +
+      cell(x + 8 * u, b - 50 * s, 7 * u, 50 * s, W[1], three("水 210", 210, 168)) +
+      cell(x, b - 80 * s, 15 * u, 30 * s, W[2], three("水 270", 270, 216)) +
+      line(x + 8 * u, b, x + 8 * u, b - 50 * s, { width: 8 }) +
+      tall(x - 14, b - 50 * s, 50 * s, "50cm") +
+      tall(x - 14, b - 80 * s, 30 * s, "30cm") +
+      text(x + 4 * u, b + 28, "P（広さ 8）", { size: 22, color: BLUE }) +
+      text(x + 11.5 * u, b + 28, "Q（広さ 7）", { size: 22, color: BLUE }) +
+      text(700, 120, "水の「1」＝", { anchor: "start", size: 22, weight: 700 }) +
+      text(700, 152, "Aが1秒に入れる量", { anchor: "start", size: 22, weight: 700 }) +
+      text(700, 220, "A：1秒に 1", { anchor: "start", size: 22, color: RED }) +
+      text(700, 254, "B：1秒に 1.25", { anchor: "start", size: 22, color: GREEN }) +
+      text(700, 288, "AとB：1秒に 2.25", { anchor: "start", size: 22 }) +
+      text(700, 356, "下の段の合計 450", { anchor: "start", size: 22 }) +
+      text(700, 390, "ぜんぶの合計 720", { anchor: "start", size: 22 })
+    );
+  })(),
+);
+
+await save(
+  "ND2016-2-2_168秒.png",
+  1000,
+  520,
+  (() => {
+    const [x, b, u, s] = [130, 440, 36, 4.8];
+    return (
+      title(400, 24, "AとBを同時に開ける") +
+      cell(x, b - 35 * s, 8 * u, 35 * s, W[0], [["水 168", VOL], ["0〜168秒", TIME]]) +
+      cell(x, b - 50 * s, 8 * u, 15 * s, "#f8c9c2", [["水 72", VOL], ["72÷2.25＝32秒", TIME]]) +
+      cell(x + 8 * u, b - 50 * s, 7 * u, 50 * s, W[1], [["水 210", VOL], ["0〜168秒", TIME]]) +
+      cell(x, b - 80 * s, 15 * u, 30 * s, W[2], [["水 270", VOL], ["270÷2.25＝120秒", TIME]]) +
+      line(x + 8 * u, b, x + 8 * u, b - 50 * s, { width: 8 }) +
+      tall(x - 14, b - 35 * s, 35 * s, "35cm") +
+      tall(x - 14, b - 50 * s, 15 * s, "15cm") +
+      tall(x - 14, b - 80 * s, 30 * s, "30cm") +
+      text(x + 4 * u, b + 28, "P", { size: 24, color: BLUE, weight: 700 }) +
+      text(x + 11.5 * u, b + 28, "Q", { size: 24, color: BLUE, weight: 700 }) +
+      text(700, 180, "③ 200＋120＝320秒", { anchor: "start", size: 22 }) +
+      text(700, 242, "② 168＋32＝200秒", { anchor: "start", size: 22 }) +
+      text(700, 274, "（QからあふれてPへ）", { anchor: "start", size: 20, color: GRAY }) +
+      text(700, 356, "① Qが先に50cm：168秒", { anchor: "start", size: 22 })
+    );
+  })(),
+);
+
+await save(
+  "WG2021-2_動きの表.png",
+  1120,
+  400,
+  (() => {
+    const cols = [30, 230, 440, 650, 860, 1090];
+    const rowsY = [30, 90, 165, 240, 350];
+    const body = [
+      ["", "0〜30秒", "30〜50秒", "50〜75秒", "75秒から"],
+      ["A（毎秒）", "0.6cm 上がる", "止まる", "0.6cm 上がる", "いっぱいで止まる"],
+      ["B（毎秒）", "0.4cm 上がる", "0.4cm 上がる", "0.4cm 上がる", "0.4cm 上がる"],
+      ["差の動き", "A が 6cm 先へ", "B が 8cm つめる|（6cm → 0 → 2cm）", "A が 5cm つめる|（2cm → 0 → 3cm）", "B がつめる"],
+    ];
+    return (
+      rect(cols[2], rowsY[0], cols[3] - cols[2], rowsY[4] - rowsY[0], "#fff3cf") +
+      rowsY.map((y) => line(cols[0], y, cols[5], y, { color: GRAY, width: 2 })).join("") +
+      cols.map((x) => line(x, rowsY[0], x, rowsY[4], { color: GRAY, width: 2 })).join("") +
+      body
+        .map((r, i) =>
+          r
+            .map((s, j) => {
+              const parts = s.split("|");
+              return parts
+                .map((p, k) =>
+                  text((cols[j] + cols[j + 1]) / 2, (rowsY[i] + rowsY[i + 1]) / 2 + (k - (parts.length - 1) / 2) * 32, p, {
+                    size: k ? 20 : 22,
+                    weight: i === 0 || j === 0 ? 700 : 400,
+                    color: i === 1 ? RED : i === 2 ? BLUE : INK,
+                  }),
+                )
+                .join("");
+            })
+            .join(""),
+        )
+        .join("") +
+      text(545, 378, "↑ B だけが動く。ここから始める", { size: 22, weight: 700, color: "#b36b00" })
+    );
+  })(),
+);
