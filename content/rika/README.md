@@ -48,7 +48,7 @@ CSV は UTF-8（BOM付き）・CRLF。
 
 入試の大問を、線を引く所 → 考えること → 答え → 確かめ方の順にたどる。過去問のページ画像をふくむので、正本は `private/rika/michi/`（git 管理外）。
 
-1. ページの画像：`python -I scripts/rika/michi-pages.py <問題PDF> private/rika/michi/pages/<学校>-<年> --first <冊子1ページ目のある見開き> --last <最後の見開き>`（横向きの見開きスキャン用）
+1. ページの画像：`python -I scripts/rika/michi-pages.py <問題PDF> private/rika/michi/pages/<学校>-<年> --first <冊子1ページ目のある見開き> --last <最後の見開き>`（横向きの見開きスキャン用。1ページずつのスキャンは `--single --start <印刷された番号>` をつけ、JSON の一番上に `page` を書く。スクリプトの説明を見る）
 2. **解答を見る前に全部解き**、解答と照らしてから道すじを書く：`private/rika/michi/<学校>-<年>.json`（見本は `shibumaku-2024.json`）
    - 大問：`minutes`（めやす）・`start`（この大問の入り方）・`pages`（冊子のページ）
    - 小問 items：`rank`（A 取る・B できれば・C あとまわし。推定）・`min`・`answer`・`trap`（気をつけること）・`steps`

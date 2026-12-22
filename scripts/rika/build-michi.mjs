@@ -22,8 +22,8 @@ if (!existsSync(SRC)) {
   process.exit(0);
 }
 
-// michi-pages.py の切り取りと同じ（見開き 130dpi の点）
-const PAGE = { left: 100, right: 1030, top: 95, w: 760, h: 1120 };
+// michi-pages.py の切り取りと同じ（見開き 130dpi の点）。1ページずつのスキャンは JSON の page で変える（縦横の比は同じにする）
+const SPREAD = { left: 100, right: 1030, top: 95, w: 760, h: 1120 };
 const TYPES = ["line", "think", "calc", "check"];
 const errors = [];
 const images = new Set();
@@ -43,7 +43,9 @@ const exams = readdirSync(SRC)
   .reverse()
   .map((f) => {
     const id = f.replace(".json", "");
-    const src = JSON.parse(readFileSync(join(SRC, f), "utf8"));
+    const { page: crop, ...src } = JSON.parse(readFileSync(join(SRC, f), "utf8"));
+    const PAGE = crop ?? SPREAD;
+    if (Math.abs(PAGE.w / PAGE.h - SPREAD.w / SPREAD.h) > 0.001) errors.push(`${id}: page の縦横の比が ${SPREAD.w}:${SPREAD.h} とちがう`);
     const page = (n, where) => {
       const p = join(SRC, "pages", id, `p${String(n).padStart(2, "0")}.jpg`);
       if (existsSync(p)) return image(p);

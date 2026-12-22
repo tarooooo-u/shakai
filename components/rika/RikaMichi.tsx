@@ -45,7 +45,8 @@ function LookView({ look }: { look: Look }) {
   // ページは 横760：縦1120
   return (
     <figure className="space-y-1">
-      <div className="relative w-full overflow-hidden rounded-xl border border-line bg-white" style={{ aspectRatio: `760 / ${1120 * h}` }}>
+      {/* 枠は box-shadow でかく（border だと中が小さくなり、画像と線がずれる） */}
+      <div className="relative w-full overflow-hidden rounded-xl bg-white ring-1 ring-line" style={{ aspectRatio: `760 / ${1120 * h}` }}>
         {/* eslint-disable-next-line @next/next/no-img-element -- ログインした人だけが見られる画像 */}
         <img src={look.src} alt={`問題の${look.page}ページ`} className="absolute inset-x-0 w-full max-w-none" style={{ top: `${(-look.top / h) * 100}%` }} />
         {look.marks.map(([x0, y, x1], i) => (
