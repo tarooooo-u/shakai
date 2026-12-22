@@ -13,6 +13,7 @@ export type KokugoPage =
   | { kind: "school"; id: string }
   | { kind: "rules" }
   | { kind: "kijutsu"; start?: string[] }
+  | { kind: "michi" }
   | { kind: "bungaku"; start?: string[] }
   | { kind: "bungaku-list" }
   | { kind: "lineage" }
@@ -139,6 +140,7 @@ export default function KokugoSidebar({
       <Item {...nav} to={{ kind: "meu" }} mark="2" label="迷う2択（学校・年度）" />
       <Item {...nav} to={{ kind: "rules" }} mark="型" label="迷ったときの型" />
       <Item {...nav} to={{ kind: "kijutsu" }} mark="記" label="記述（要素チェック）" />
+      <Item {...nav} to={{ kind: "michi" }} mark="道" label="考え方の道すじ" />
 
       <Heading collapsed={collapsed}>一問一答</Heading>
       <Item {...nav} to={{ kind: "kotoba" }} mark="言" label="ことば知識" />

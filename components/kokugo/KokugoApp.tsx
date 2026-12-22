@@ -19,6 +19,7 @@ import { BarButton, BottomBar, FavoriteButton, GradeMark, RetireButton, Section 
 import BungakuSection from "./BungakuApp";
 import KijutsuSection from "./KijutsuApp";
 import GoiSection from "./GoiApp";
+import KokugoMichi from "./KokugoMichi";
 import KokugoQuiz, { type KokugoAnswer } from "./KokugoQuiz";
 import KokugoSidebar, { type KokugoPage } from "./KokugoSidebar";
 import LineageView from "./LineageView";
@@ -138,6 +139,8 @@ function Main({ profile, initial }: { profile: Profile; initial: KokugoPage }) {
       case "kijutsu":
         if (state.status === "error") break;
         return <KijutsuSection key={pageKey} index={index} start={page.start} onFocus={onFocus} />;
+      case "michi":
+        return <KokugoMichi key={pageKey} />;
       case "favorites":
         return <Marked mode="favorites" index={index} drills={drills} favorites={favorites} onNavigate={navigate} onStartMeu={start} />;
       case "retired":
