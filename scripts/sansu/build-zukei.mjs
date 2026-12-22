@@ -2,6 +2,7 @@
 //
 // 入力：算数マスター（../20261009_算数マスター。SANSU_SRC で変えられる）の md が正本
 //   06_平面図形/型一覧.md・問題/*.md・図/*.jpg、07_立体図形/・08_場合の数/・01_数の性質/（同じ。場合の数は入試の問題の画像、数の性質は自作の2027年の問題）
+//   05_速さ/（型一覧.md・問題・図。図は scripts/sansu/hayasa-figures.mjs）
 //   05_速さ/時計算/（型一覧.md・問題・図。問題は保護者が渡した入試の問題、図は scripts/sansu/tokei-figures.mjs）
 //   06_平面図形/入試/・07_立体図形/入試/（必勝手筋とは別の単元。図は scripts/sansu/zukei-figures.mjs）
 //   07_立体図形/水槽/（同じ形。開成・渋幕・海城の入試の水槽、図は scripts/sansu/suiso-figures.mjs）
@@ -32,6 +33,7 @@ const UNITS = [
   { id: "heimen", name: "平面図形", dir: "06_平面図形" },
   { id: "rittai", name: "立体図形", dir: "07_立体図形" },
   { id: "baai", name: "場合の数", dir: "08_場合の数" },
+  { id: "hayasa", name: "速さ", dir: "05_速さ" },
   { id: "tokei", name: "時計算", dir: "05_速さ/時計算" },
   { id: "suiso", name: "水槽", dir: "07_立体図形/水槽" },
   { id: "heimen-nyushi", name: "平面図形（入試）", dir: "06_平面図形/入試" },
