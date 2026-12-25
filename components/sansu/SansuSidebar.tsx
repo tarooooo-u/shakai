@@ -130,6 +130,7 @@ export default function SansuSidebar({
       <Item {...nav} to={{ kind: "unit", unit: "heimen-nyushi" }} mark="△" label="平面図形（入試）" />
       <Item {...nav} to={{ kind: "unit", unit: "rittai-nyushi" }} mark="□" label="立体図形（入試）" />
       <Item {...nav} to={{ kind: "unit", unit: "baai" }} mark="◇" label="場合の数" />
+      <Item {...nav} to={{ kind: "unit", unit: "jouken" }} mark="↻" label="規則性・条件整理" />
       <Item {...nav} to={{ kind: "unit", unit: "hayasa" }} mark="速" label="速さ" />
       <Item {...nav} to={{ kind: "unit", unit: "tokei" }} mark="◷" label="時計算" />
       <Item {...nav} to={{ kind: "unit", unit: "suiso" }} mark="▤" label="水槽" />
