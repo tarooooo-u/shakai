@@ -97,7 +97,7 @@ export function RikaSheetView({ sheet, onBack }: { sheet: RikaSheet; onBack: () 
         ))}
       </div>
 
-      <div className="sticky top-14 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-xl bg-bg/95 px-1 py-1.5 backdrop-blur md:top-0">
+      <div className="sticky top-14 z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-xl bg-bg/95 px-1 py-1.5 backdrop-blur md:top-(--top-edge)">
         <ToolButton onClick={() => setRevealed(new Set(keys))}>ぜんぶめくる</ToolButton>
         <ToolButton onClick={() => setRevealed(new Set())}>かくし直す</ToolButton>
         <ToolButton onClick={() => setRevealed(new Set(keys.filter((k) => !ng.has(k))))} disabled={ng.size === 0}>

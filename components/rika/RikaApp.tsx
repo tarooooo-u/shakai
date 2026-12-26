@@ -152,7 +152,7 @@ function Main({ profile }: { profile: Profile }) {
       )}
 
       <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg/95 px-2 py-1.5 backdrop-blur md:hidden">
+        <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-bg px-2 py-1.5 md:hidden">
           <button
             type="button"
             aria-label="メニューを開く"

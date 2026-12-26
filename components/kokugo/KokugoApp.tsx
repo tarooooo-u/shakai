@@ -184,7 +184,7 @@ function Main({ profile, initial }: { profile: Profile; initial: KokugoPage }) {
       )}
 
       <div className="min-w-0 flex-1">
-        <div className={`sticky top-0 z-30 items-center gap-2 border-b border-line bg-bg/95 px-2 py-1.5 backdrop-blur md:hidden ${focus ? "hidden" : "flex"}`}>
+        <div className={`sticky top-0 z-30 items-center gap-2 border-b border-line bg-bg px-2 py-1.5 md:hidden ${focus ? "hidden" : "flex"}`}>
           <button
             type="button"
             aria-label="メニューを開く"

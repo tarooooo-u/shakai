@@ -296,7 +296,7 @@ export default function SketchBoard({ children }: { children: ReactNode }) {
 
   return (
     <div className="space-y-2">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 bg-bg py-2 select-none" role="group" aria-label="書きこみの道具">
+      <div className="sticky top-(--top-edge) z-10 flex flex-wrap items-center gap-2 bg-bg py-2 select-none" role="group" aria-label="書きこみの道具">
         {COLORS.map((c) => {
           const active = !eraser && color === c.value;
           return (
